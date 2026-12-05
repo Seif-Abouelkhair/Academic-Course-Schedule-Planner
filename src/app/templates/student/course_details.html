@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>{{ course.course_code }} | Academic Planner</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/academic_records.css') }}">
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/course_catalog.css') }}">
+
+</head>
+
+<body>
+
+<header>
+    <h1>Academic Course & Schedule Planner</h1>
+</header>
+
+<main class="academic-page">
+
+    <div class="academic-page-heading">
+
+        <div>
+            <span class="catalog-code">
+                {{ course.course_code }}
+            </span>
+
+            <h2>{{ course.course_title }}</h2>
+        </div>
+
+        <a class="academic-button secondary"
+           href="{{ url_for('course.catalog', term_id=term_id) }}">
+            Back to Catalog
+        </a>
+
+    </div>
+
+    <section class="academic-panel">
+
+        <h3>Course Information</h3>
+
+        <p>
+            <strong>Department:</strong>
+            {{ course.department }}
+        </p>
+
+        <p>
+            <strong>Credit Hours:</strong>
+            {{ course.credit_hours }}
+        </p>
+
+        <p>
+            <strong>Status:</strong>
+            {{ 'Active' if course.is_active else 'Inactive' }}
+        </p>
+
+        <h3>Description</h3>
+
+        <p>
+            {{ course.description or 'Description unavailable.' }}
+        </p>
+
+    </section>
+
+    <section class="academic-panel">
+
+        <h3>Prerequisites</h3>
+
+        {% if prerequisites %}
+
+            {% for prerequisite in prerequisites %}
+
+                <p>
+                    <strong>
+                        {{ prerequisite.course_code }}
+                    </strong>
+
+                    — {{ prerequisite.course_title }}
+
+                    | Minimum grade:
+                    {{ prerequisite.minimum_grade or 'Passing grade' }}
+                </p>
+
+            {% endfor %}
+
+        {% else %}
+
+            <p>No prerequisites are recorded for this course.</p>
+
+        {% endif %}
+
+    </section>
+
+    {% if eligibility %}
+
+        <section class="academic-panel">
+
+            <h3>Prerequisite Eligibility</h3>
+
+            <div class="academic-alert {{ 'success' if eligibility.eligible else 'error' }}">
+
+                <strong>{{ eligibility.status | title }}</strong>
+
+                <p>{{ eligibility.message }}</p>
+
+            </div>
+
+            {% for item in eligibility.satisfied %}
+
+                <p>
+                    <strong>Satisfied:</strong>
+                    {{ item.course_code }}
+                    — {{ item.reason }}
+
+                    {% if item.recorded_grade %}
+                        Grade: {{ item.recorded_grade }}
+                    {% endif %}
+                </p>
+
+            {% endfor %}
+
+            {% for item in eligibility.unsatisfied %}
+
+                <p>
+                    <strong>Not satisfied:</strong>
+                    {{ item.course_code }}
+                    — {{ item.reason }}
+                </p>
+
+            {% endfor %}
+
+            {% for item in eligibility.unverified %}
+
+                <p>
+                    <strong>Requires confirmation:</strong>
+                    {{ item.course_code }}
+                    — {{ item.reason }}
+                </p>
+
+            {% endfor %}
+
+        </section>
+
+    {% endif %}
+
+    <section class="academic-panel">
+
+        <h3>Course Sections</h3>
+
+        <form method="GET"
+              action="{{ url_for('course.details', course_id=course.course_id) }}"
+              class="catalog-filters">
+
+            <div class="catalog-field">
+
+                <label for="term_id">Academic Term</label>
+
+                <select name="term_id" id="term_id">
+
+                    {% for term in terms %}
+
+                        <option value="{{ term.term_id }}"
+                            {% if term.term_id == term_id %}
+                                selected
+                            {% endif %}>
+
+                            {{ term.term_name }}
+
+                        </option>
+
+                    {% endfor %}
+
+                </select>
+
+            </div>
+
+            <div>
+
+                <button type="submit"
+                        class="academic-button primary">
+                    View Sections
+                </button>
+
+            </div>
+
+        </form>
+
+        {% for error in errors %}
+
+            <div class="academic-alert error">
+                {{ error }}
+            </div>
+
+        {% endfor %}
+
+        <div class="catalog-grid">
+
+            {% for section in sections %}
+
+                <article class="catalog-card">
+
+                    <h3>Section {{ section.section_number }}</h3>
+
+                    <p>
+                        <strong>Term:</strong>
+                        {{ section.term_name }}
+                    </p>
+
+                    <p>
+                        <strong>Instructor:</strong>
+                        {{ section.instructor or 'Not assigned' }}
+                    </p>
+
+                    <p>
+                        <strong>Capacity:</strong>
+                        {{ section.capacity }}
+                    </p>
+
+                    <p>
+                        <strong>Remaining Seats:</strong>
+
+                        {% if section.available_seats is none %}
+                            Unavailable
+                        {% else %}
+                            {{ section.available_seats }}
+                        {% endif %}
+                    </p>
+
+                    <p>
+                        <strong>Status:</strong>
+                        {{ 'Active' if section.is_active else 'Inactive' }}
+                    </p>
+
+                    <h4>Meeting Times</h4>
+
+                    {% for meeting in section.meetings %}
+
+                        <p>
+                            <strong>{{ meeting.day_of_week }}</strong>
+
+                            {{ meeting.start_time }}
+                            –
+                            {{ meeting.end_time }}
+                        </p>
+
+                        <p>
+                            Location:
+                            {{ meeting.location or 'Not specified' }}
+                        </p>
+
+                    {% else %}
+
+                        <p>Meeting times require confirmation.</p>
+
+                    {% endfor %}
+
+                </article>
+
+            {% else %}
+
+                <p>No sections are available for this term.</p>
+
+            {% endfor %}
+
+        </div>
+
+    </section>
+
+    <div class="academic-notice">
+
+        Eligibility and section information are based on
+        recorded academic data and do not represent
+        official university registration approval.
+
+    </div>
+
+</main>
+
+</body>
+
+</html>
