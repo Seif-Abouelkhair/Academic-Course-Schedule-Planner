@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Login | Academic Course & Schedule Planner</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+
+<body>
+
+    <header>
+        <h1>Academic Course & Schedule Planner</h1>
+    </header>
+
+    <main class="auth-container">
+
+        <h2>Login to Your Account</h2>
+
+        <p>Enter your registered email and password.</p>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                <div class="messages">
+                    {% for category, message in messages %}
+                        <div class="alert alert-{{ category }}">
+                            {{ message }}
+                        </div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        {% endwith %}
+
+        <form method="POST"
+              action="{{ url_for('auth.login') }}">
+
+            <input type="hidden"
+                   name="csrf_token"
+                   value="{{ csrf_token() }}">
+
+            <div class="form-group">
+                <label for="email">Email Address</label>
+
+                <input type="email"
+                       id="email"
+                       name="email"
+                       value="{{ form_data.email }}"
+                       placeholder="Enter your registered email"
+                       maxlength="150"
+                       autocomplete="username"
+                       required>
+            </div>
+
+            <div class="form-group">
+                <label for="password">Password</label>
+
+                <input type="password"
+                       id="password"
+                       name="password"
+                       maxlength="128"
+                       autocomplete="current-password"
+                       required>
+            </div>
+
+            <button type="submit" class="btn-primary">
+                Login
+            </button>
+
+        </form>
+
+        <p class="auth-footer">
+            Don't have an account?
+
+            <a href="{{ url_for('auth.register') }}">
+                Create Student Account
+            </a>
+        </p>
+
+        <p class="auth-footer">
+            <a href="{{ url_for('home.index') }}">
+                Back to Home
+            </a>
+        </p>
+
+    </main>
+
+</body>
+</html>

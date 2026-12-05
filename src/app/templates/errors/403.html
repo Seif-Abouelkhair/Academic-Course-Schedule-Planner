@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Access Denied | Academic Course & Schedule Planner</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+
+<body>
+
+    <header>
+        <h1>Academic Course & Schedule Planner</h1>
+    </header>
+
+    <main class="error-page">
+
+        <div class="error-card">
+
+            <div class="error-code">403</div>
+
+            <h2>Access Denied</h2>
+
+            <p>
+                You do not have permission to access this page.
+            </p>
+
+            <p>
+                Your account role does not allow you to perform
+                the requested operation.
+            </p>
+
+            <div class="home-actions">
+
+                {% if session.get('role') == 'student' %}
+
+                    <a href="{{ url_for('home.student_dashboard') }}"
+                       class="btn-primary">
+                        Return to Student Dashboard
+                    </a>
+
+                {% elif session.get('role') == 'admin' %}
+
+                    <a href="{{ url_for('home.admin_dashboard') }}"
+                       class="btn-primary">
+                        Return to Administrator Dashboard
+                    </a>
+
+                {% else %}
+
+                    <a href="{{ url_for('auth.login') }}"
+                       class="btn-primary">
+                        Login
+                    </a>
+
+                {% endif %}
+
+                <a href="{{ url_for('home.index') }}"
+                   class="btn-secondary">
+                    Back to Home
+                </a>
+
+            </div>
+
+        </div>
+
+    </main>
+
+</body>
+
+</html>

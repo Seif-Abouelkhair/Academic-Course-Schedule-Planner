@@ -25,3 +25,244 @@ main {
     color: #218838;
     font-weight: bold;
 }
+
+/* Authentication pages */
+
+.auth-container {
+    max-width: 550px;
+    margin: 40px auto;
+    padding: 30px;
+    background-color: #ffffff;
+    border-radius: 10px;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
+    box-sizing: border-box;
+}
+
+.auth-container h2 {
+    color: #1e3a5f;
+    margin-top: 0;
+    margin-bottom: 10px;
+}
+
+.auth-container p {
+    color: #555555;
+    line-height: 1.6;
+}
+
+.form-group {
+    margin-bottom: 20px;
+}
+
+.form-group label {
+    display: block;
+    margin-bottom: 8px;
+    font-weight: bold;
+    color: #333333;
+}
+
+.form-group input,
+.form-group select {
+    width: 100%;
+    padding: 12px;
+    border: 1px solid #cccccc;
+    border-radius: 6px;
+    font-size: 15px;
+    background-color: #ffffff;
+    box-sizing: border-box;
+}
+
+.form-group input:focus,
+.form-group select:focus {
+    outline: none;
+    border-color: #1e3a5f;
+    box-shadow: 0 0 0 3px rgba(30, 58, 95, 0.12);
+}
+
+.form-group small {
+    display: block;
+    margin-top: 8px;
+    color: #666666;
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+/* Buttons */
+
+.btn-primary {
+    display: inline-block;
+    width: 100%;
+    padding: 13px;
+    background-color: #1e3a5f;
+    color: #ffffff;
+    border: 1px solid #1e3a5f;
+    border-radius: 6px;
+    font-size: 16px;
+    font-weight: bold;
+    cursor: pointer;
+    box-sizing: border-box;
+    text-decoration: none;
+}
+
+.btn-primary:hover {
+    background-color: #142b48;
+}
+
+.btn-secondary {
+    display: inline-block;
+    padding: 13px 25px;
+    background-color: #ffffff;
+    color: #1e3a5f;
+    border: 1px solid #1e3a5f;
+    border-radius: 6px;
+    font-size: 16px;
+    font-weight: bold;
+    cursor: pointer;
+    box-sizing: border-box;
+    text-decoration: none;
+}
+
+.btn-secondary:hover {
+    background-color: #e8eef5;
+}
+
+.auth-footer {
+    text-align: center;
+    margin-top: 20px;
+}
+
+.auth-footer a {
+    color: #1e3a5f;
+    text-decoration: none;
+}
+
+.auth-footer a:hover {
+    text-decoration: underline;
+}
+
+/* Flash messages */
+
+.messages {
+    margin-bottom: 20px;
+}
+
+.alert {
+    padding: 12px;
+    margin-bottom: 10px;
+    border-radius: 6px;
+    font-size: 14px;
+}
+
+.alert-error {
+    background-color: #fde8e8;
+    color: #a61b1b;
+    border: 1px solid #f5b5b5;
+}
+
+.alert-success {
+    background-color: #e6f4ea;
+    color: #216e39;
+    border: 1px solid #b7dfc2;
+}
+
+/* Home page navigation */
+
+.home-actions {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 15px;
+    margin-top: 25px;
+}
+
+.home-actions .btn-primary,
+.home-actions .btn-secondary {
+    width: auto;
+    padding: 13px 25px;
+    text-decoration: none;
+}
+
+.home-actions form {
+    margin: 0;
+}
+
+/* Responsive layout */
+
+@media (max-width: 600px) {
+
+    main {
+        margin: 20px 15px;
+        padding: 20px;
+    }
+
+    .auth-container {
+        margin: 20px 15px;
+        padding: 20px;
+    }
+
+    .home-actions {
+        flex-direction: column;
+    }
+
+    .home-actions .btn-primary,
+    .home-actions .btn-secondary,
+    .home-actions form {
+        width: 100%;
+    }
+}
+/* FR-03: Access Denied Error Page */
+
+.error-page {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 50px 20px;
+}
+
+.error-card {
+    background-color: #ffffff;
+    width: 100%;
+    max-width: 650px;
+    padding: 40px;
+    border-radius: 12px;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+    text-align: center;
+    box-sizing: border-box;
+}
+
+.error-code {
+    font-size: 80px;
+    font-weight: bold;
+    color: #b91c1c;
+    margin-bottom: 10px;
+}
+
+.error-card h2 {
+    color: #193659;
+    font-size: 30px;
+    margin-bottom: 20px;
+}
+
+.error-card p {
+    color: #555555;
+    line-height: 1.7;
+    margin-bottom: 15px;
+}
+
+.error-card .home-actions {
+    margin-top: 30px;
+}
+
+@media (max-width: 600px) {
+    .error-card {
+        padding: 25px;
+    }
+
+    .error-code {
+        font-size: 60px;
+    }
+
+    .error-card h2 {
+        font-size: 25px;
+    }
+}

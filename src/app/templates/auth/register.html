@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Student Registration | Academic Course & Schedule Planner</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+
+<body>
+
+    <header>
+        <h1>Academic Course & Schedule Planner</h1>
+    </header>
+
+    <main class="auth-container">
+
+        <h2>Create Student Account</h2>
+
+        <p>Enter your information to create an account.</p>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                <div class="messages">
+                    {% for category, message in messages %}
+                        <div class="alert alert-{{ category }}">
+                            {{ message }}
+                        </div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        {% endwith %}
+
+        <form method="POST"
+              action="{{ url_for('auth.register') }}">
+
+            <input type="hidden"
+                   name="csrf_token"
+                   value="{{ csrf_token() }}">
+
+            <div class="form-group">
+                <label for="full_name">Full Name</label>
+
+                <input type="text"
+                       id="full_name"
+                       name="full_name"
+                       value="{{ form_data.full_name }}"
+                       maxlength="100"
+                       autocomplete="name"
+                       required>
+            </div>
+
+            <div class="form-group">
+                <label for="email">University Email</label>
+
+                <input type="email"
+                       id="email"
+                       name="email"
+                       value="{{ form_data.email }}"
+                       placeholder="student@zewailcity.edu.eg"
+                       maxlength="150"
+                       autocomplete="email"
+                       required>
+            </div>
+
+            <div class="form-group">
+                <label for="student_number">Student Number</label>
+
+                <input type="text"
+                       id="student_number"
+                       name="student_number"
+                       value="{{ form_data.student_number }}"
+                       maxlength="30"
+                       required>
+            </div>
+
+            <div class="form-group">
+                <label for="program_id">Academic Program</label>
+
+                <select id="program_id"
+                        name="program_id"
+                        required>
+
+                    <option value="">Select your program</option>
+
+                    {% for program in programs %}
+                        <option value="{{ program.program_id }}"
+                            {% if form_data.program_id|string == program.program_id|string %}
+                                selected
+                            {% endif %}>
+                            {{ program.program_name }}
+                        </option>
+                    {% endfor %}
+
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="password">Password</label>
+
+                <input type="password"
+                       id="password"
+                       name="password"
+                       minlength="{{ config['PASSWORD_MIN_LENGTH'] }}"
+                       maxlength="128"
+                       autocomplete="new-password"
+                       required>
+
+                <small>
+                    Use at least {{ config['PASSWORD_MIN_LENGTH'] }}
+                    characters, including uppercase and lowercase
+                    letters, a number and a special character.
+                </small>
+            </div>
+
+            <div class="form-group">
+                <label for="confirm_password">Confirm Password</label>
+
+                <input type="password"
+                       id="confirm_password"
+                       name="confirm_password"
+                       maxlength="128"
+                       autocomplete="new-password"
+                       required>
+            </div>
+
+            <button type="submit" class="btn-primary">
+                Create Account
+            </button>
+
+        </form>
+
+        <p class="auth-footer">
+            <a href="{{ url_for('home.index') }}">
+                Back to Home
+            </a>
+        </p>
+
+    </main>
+
+</body>
+</html>

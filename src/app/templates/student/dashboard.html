@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Student Dashboard | Academic Planner</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/academic_records.css') }}">
+
+</head>
+
+<body>
+
+    <header>
+        <h1>Academic Course & Schedule Planner</h1>
+    </header>
+
+    <main class="academic-page">
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+
+            {% for category, message in messages %}
+
+                <div class="academic-alert {{ category }}">
+                    {{ message }}
+                </div>
+
+            {% endfor %}
+
+        {% endwith %}
+
+        <div class="academic-page-heading">
+
+            <div>
+
+                <h2>Student Dashboard</h2>
+
+                <h3>Welcome, {{ full_name }}</h3>
+
+                <p>
+                    Manage your academic records and plan
+                    your upcoming semesters.
+                </p>
+
+                <p>
+                    <strong>Account Role:</strong> Student
+                </p>
+
+            </div>
+
+            <form method="POST"
+                  action="{{ url_for('auth.logout') }}"
+                  class="dashboard-logout-form">
+
+                <input type="hidden"
+                       name="csrf_token"
+                       value="{{ csrf_token() }}">
+
+                <button type="submit"
+                        class="academic-button danger">
+                    Logout
+                </button>
+
+            </form>
+
+        </div>
+
+        <section class="academic-panel">
+
+            <h3>Academic Planning Tools</h3>
+
+            <div class="dashboard-feature-grid">
+
+                <!-- FR-08: Maintain Completed Courses -->
+                <article class="dashboard-feature-card">
+
+                    <h3>Completed Courses</h3>
+
+                    <p>
+                        View, add, edit, and manage your
+                        completed courses and grades.
+                    </p>
+
+                    <p>
+                        Review your estimated semester GPA,
+                        cumulative GPA, and earned credit hours.
+                    </p>
+
+                    <a class="academic-button primary"
+                       href="{{ url_for('academic_progress.completed_courses') }}">
+
+                        Manage Completed Courses
+
+                    </a>
+
+                </article>
+
+            </div>
+
+        </section>
+
+        <div class="academic-notice">
+
+            Academic planning results are estimates based
+            on recorded academic information and do not
+            represent official university decisions.
+
+        </div>
+
+    </main>
+
+</body>
+
+</html>
