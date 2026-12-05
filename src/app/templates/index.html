@@ -3,11 +3,13 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
     <title>Academic Course & Schedule Planner</title>
 
     <link rel="stylesheet"
           href="{{ url_for('static', filename='css/style.css') }}">
 </head>
+
 <body>
 
     <header>
@@ -15,6 +17,19 @@
     </header>
 
     <main>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                <div class="messages">
+                    {% for category, message in messages %}
+                        <div class="alert alert-{{ category }}">
+                            {{ message }}
+                        </div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        {% endwith %}
+
         <h2>Welcome to the Academic Planner</h2>
 
         <p>
@@ -25,6 +40,14 @@
         <p class="status">
             Application foundation is running successfully.
         </p>
+
+        <div class="home-actions">
+            <a href="{{ url_for('auth.register') }}"
+               class="btn-primary">
+                Create Student Account
+            </a>
+        </div>
+
     </main>
 
 </body>
