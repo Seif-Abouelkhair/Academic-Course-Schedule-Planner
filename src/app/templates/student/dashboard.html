@@ -1,13 +1,21 @@
 <!DOCTYPE html>
 <html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-    <title>Student Dashboard | Academic Course & Schedule Planner</title>
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Student Dashboard | Academic Planner</title>
 
     <link rel="stylesheet"
           href="{{ url_for('static', filename='css/style.css') }}">
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/academic_records.css') }}">
+
 </head>
 
 <body>
@@ -16,38 +24,49 @@
         <h1>Academic Course & Schedule Planner</h1>
     </header>
 
-    <main>
+    <main class="academic-page">
 
         {% with messages = get_flashed_messages(with_categories=true) %}
-            {% if messages %}
-                <div class="messages">
-                    {% for category, message in messages %}
-                        <div class="alert alert-{{ category }}">
-                            {{ message }}
-                        </div>
-                    {% endfor %}
+
+            {% for category, message in messages %}
+
+                <div class="academic-alert {{ category }}">
+                    {{ message }}
                 </div>
-            {% endif %}
+
+            {% endfor %}
+
         {% endwith %}
 
-        <h2>Student Dashboard</h2>
+        <div class="academic-page-heading">
 
-        <h3>Welcome, {{ full_name }}</h3>
+            <div>
 
-        <p>Manage your academic plans and track your progress.</p>
+                <h2>Student Dashboard</h2>
 
-        <p>Account Role: Student</p>
+                <h3>Welcome, {{ full_name }}</h3>
 
-        <div class="home-actions">
+                <p>
+                    Manage your academic records and plan
+                    your upcoming semesters.
+                </p>
+
+                <p>
+                    <strong>Account Role:</strong> Student
+                </p>
+
+            </div>
 
             <form method="POST"
-                  action="{{ url_for('auth.logout') }}">
+                  action="{{ url_for('auth.logout') }}"
+                  class="dashboard-logout-form">
 
                 <input type="hidden"
                        name="csrf_token"
                        value="{{ csrf_token() }}">
 
-                <button type="submit" class="btn-primary">
+                <button type="submit"
+                        class="academic-button danger">
                     Logout
                 </button>
 
@@ -55,7 +74,50 @@
 
         </div>
 
+        <section class="academic-panel">
+
+            <h3>Academic Planning Tools</h3>
+
+            <div class="dashboard-feature-grid">
+
+                <!-- FR-08: Maintain Completed Courses -->
+                <article class="dashboard-feature-card">
+
+                    <h3>Completed Courses</h3>
+
+                    <p>
+                        View, add, edit, and manage your
+                        completed courses and grades.
+                    </p>
+
+                    <p>
+                        Review your estimated semester GPA,
+                        cumulative GPA, and earned credit hours.
+                    </p>
+
+                    <a class="academic-button primary"
+                       href="{{ url_for('academic_progress.completed_courses') }}">
+
+                        Manage Completed Courses
+
+                    </a>
+
+                </article>
+
+            </div>
+
+        </section>
+
+        <div class="academic-notice">
+
+            Academic planning results are estimates based
+            on recorded academic information and do not
+            represent official university decisions.
+
+        </div>
+
     </main>
 
 </body>
+
 </html>

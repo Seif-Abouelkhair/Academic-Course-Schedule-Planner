@@ -52,5 +52,13 @@ def app(monkeypatch):
 
 
 @pytest.fixture
+def _push_request_context():
+    # Disable pytest-flask's persistent request context.
+    # Allow each test-client request to manage its own
+    # application context and database connection.
+    yield
+
+
+@pytest.fixture
 def client(app):
     return app.test_client()

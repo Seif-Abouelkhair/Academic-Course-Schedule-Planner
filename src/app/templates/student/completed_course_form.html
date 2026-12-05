@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>
+        {% if mode == "add" %}
+            Add Completed Course
+        {% else %}
+            Edit Completed Course
+        {% endif %}
+    </title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/academic_records.css') }}">
+
+</head>
+
+<body>
+
+    <header>
+        <h1>Academic Course & Schedule Planner</h1>
+    </header>
+
+    <main class="academic-page">
+
+        <section class="academic-panel academic-form-panel">
+
+            <h2>
+                {% if mode == "add" %}
+                    Add Completed Course
+                {% else %}
+                    Edit Completed Course
+                {% endif %}
+            </h2>
+
+            <p>
+                Enter the course, academic term, and grade
+                associated with your academic record.
+            </p>
+
+            {% with messages = get_flashed_messages(with_categories=true) %}
+
+                {% for category, message in messages %}
+
+                    <div class="academic-alert {{ category }}">
+                        {{ message }}
+                    </div>
+
+                {% endfor %}
+
+            {% endwith %}
+
+            {% if options.error %}
+
+                <div class="academic-alert error">
+                    {{ options.error }}
+                </div>
+
+            {% endif %}
+
+            <div class="academic-notice">
+
+                These records are self-reported.
+                Please enter accurate academic information.
+
+            </div>
+
+            <form method="POST"
+                  class="academic-record-form">
+
+                <input type="hidden"
+                       name="csrf_token"
+                       value="{{ csrf_token() }}">
+
+                <div class="academic-form-group">
+
+                    <label for="course_id">Course</label>
+
+                    <select id="course_id"
+                            name="course_id"
+                            required>
+
+                        <option value="">Select a course</option>
+
+                        {% for course in options.courses %}
+
+                            <option value="{{ course.course_id }}"
+                                {% if form_data.course_id|string
+                                      == course.course_id|string %}
+                                    selected
+                                {% endif %}>
+
+                                {{ course.course_code }}
+                                -
+                                {{ course.course_title }}
+                                ({{ course.credit_hours }} credits)
+
+                                {% if not course.is_active %}
+                                    - Inactive
+                                {% endif %}
+
+                            </option>
+
+                        {% endfor %}
+
+                    </select>
+
+                </div>
+
+                <div class="academic-form-group">
+
+                    <label for="term_id">Academic Term</label>
+
+                    <select id="term_id"
+                            name="term_id"
+                            required>
+
+                        <option value="">
+                            Select an academic term
+                        </option>
+
+                        {% for term in options.terms %}
+
+                            <option value="{{ term.term_id }}"
+                                {% if form_data.term_id|string
+                                      == term.term_id|string %}
+                                    selected
+                                {% endif %}>
+
+                                {{ term.term_name }}
+
+                            </option>
+
+                        {% endfor %}
+
+                    </select>
+
+                </div>
+
+                <div class="academic-form-group">
+
+                    <label for="grade">Grade</label>
+
+                    <select id="grade"
+                            name="grade"
+                            required>
+
+                        <option value="">Select a grade</option>
+
+                        {% for grade in options.grades %}
+
+                            <option value="{{ grade }}"
+                                {% if form_data.grade == grade %}
+                                    selected
+                                {% endif %}>
+
+                                {{ grade }}
+
+                            </option>
+
+                        {% endfor %}
+
+                    </select>
+
+                    {% if options.scale_name %}
+
+                        <small>
+                            Grading scale: {{ options.scale_name }}
+                        </small>
+
+                    {% endif %}
+
+                </div>
+
+                <p class="academic-muted">
+
+                    Earned credits are calculated automatically
+                    based on the selected course and grade.
+
+                </p>
+
+                <div class="academic-form-actions">
+
+                    <button type="submit"
+                            class="academic-button primary"
+                            {% if options.error %}disabled{% endif %}>
+
+                        {% if mode == "add" %}
+                            Add Completed Course
+                        {% else %}
+                            Save Changes
+                        {% endif %}
+
+                    </button>
+
+                    <a class="academic-button secondary"
+                       href="{{ url_for('academic_progress.completed_courses') }}">
+                        Cancel
+                    </a>
+
+                </div>
+
+            </form>
+
+        </section>
+
+    </main>
+
+</body>
+</html>
