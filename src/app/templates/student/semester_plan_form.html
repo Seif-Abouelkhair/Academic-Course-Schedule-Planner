@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Create Semester Plan | Academic Planner</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/academic_records.css') }}">
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/semester_planner.css') }}">
+</head>
+
+<body>
+
+    <header>
+        <h1>Academic Course & Schedule Planner</h1>
+    </header>
+
+    <main class="academic-page">
+
+        <div class="academic-page-heading">
+
+            <div>
+                <h2>Create Semester Plan</h2>
+
+                <p>
+                    Choose an academic term and give your plan a
+                    descriptive name.
+                </p>
+            </div>
+
+            <a class="academic-button secondary"
+               href="{{ url_for('semester_plans.list_plans') }}">
+                Back to Plans
+            </a>
+
+        </div>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% for category, message in messages %}
+                <div class="academic-alert {{ category }}">
+                    {{ message }}
+                </div>
+            {% endfor %}
+        {% endwith %}
+
+        <section class="academic-panel academic-form-panel">
+
+            {% if terms %}
+
+                <form method="POST"
+                      class="academic-record-form"
+                      novalidate>
+
+                    <input type="hidden"
+                           name="csrf_token"
+                           value="{{ csrf_token() }}">
+
+                    <div class="academic-form-group">
+
+                        <label for="term_id">Academic Term</label>
+
+                        <select id="term_id" name="term_id" required>
+
+                            <option value="">Select a term</option>
+
+                            {% for term in terms %}
+                                <option value="{{ term.term_id }}"
+                                        {% if form_data.term_id == term.term_id|string %}selected{% endif %}>
+                                    {{ term.term_name }}
+                                    ({{ term.start_date }} to {{ term.end_date }})
+                                </option>
+                            {% endfor %}
+
+                        </select>
+
+                    </div>
+
+                    <div class="academic-form-group">
+
+                        <label for="plan_name">Plan Name</label>
+
+                        <input id="plan_name"
+                               name="plan_name"
+                               type="text"
+                               class="planner-text-input"
+                               maxlength="100"
+                               placeholder="e.g. Fall 2026 - Morning Classes"
+                               value="{{ form_data.plan_name }}"
+                               required>
+
+                        <small>
+                            You can keep several plans for the same term,
+                            but each needs a different name.
+                        </small>
+
+                    </div>
+
+                    <div class="academic-form-group planner-checkbox">
+
+                        <label>
+                            <input type="checkbox"
+                                   name="is_preferred"
+                                   value="1"
+                                   {% if form_data.is_preferred %}checked{% endif %}>
+                            Mark as my preferred plan for this term
+                        </label>
+
+                    </div>
+
+                    <div class="academic-form-actions">
+
+                        <button type="submit"
+                                class="academic-button primary">
+                            Create Plan
+                        </button>
+
+                        <a class="academic-button secondary"
+                           href="{{ url_for('semester_plans.list_plans') }}">
+                            Cancel
+                        </a>
+
+                    </div>
+
+                </form>
+
+            {% else %}
+
+                <div class="academic-empty-state">
+                    <p>No academic terms are currently available for planning.</p>
+                </div>
+
+            {% endif %}
+
+        </section>
+
+    </main>
+
+</body>
+</html>

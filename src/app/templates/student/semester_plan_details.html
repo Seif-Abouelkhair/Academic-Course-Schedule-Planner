@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>{{ plan.plan_name }} | Academic Planner</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/academic_records.css') }}">
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/semester_planner.css') }}">
+</head>
+
+<body>
+
+    <header>
+        <h1>Academic Course & Schedule Planner</h1>
+    </header>
+
+    <main class="academic-page">
+
+        <div class="academic-page-heading">
+
+            <div>
+                <h2>
+                    {{ plan.plan_name }}
+
+                    {% if plan.is_preferred %}
+                        <span class="planner-badge preferred">Preferred</span>
+                    {% endif %}
+                </h2>
+
+                <p>
+                    {{ plan.term_name }}
+                    {% if plan.updated_at %}
+                        &middot; Last updated
+                        {{ plan.updated_at.strftime('%Y-%m-%d %H:%M') }}
+                    {% endif %}
+                </p>
+            </div>
+
+            <div class="planner-heading-actions">
+
+                {% if not plan.is_preferred %}
+                    <form method="POST"
+                          action="{{ url_for('semester_plans.set_preferred', plan_id=plan.plan_id) }}">
+
+                        <input type="hidden"
+                               name="csrf_token"
+                               value="{{ csrf_token() }}">
+
+                        <button type="submit"
+                                class="academic-button secondary">
+                            Set as Preferred
+                        </button>
+                    </form>
+                {% endif %}
+
+                <a class="academic-button primary"
+                   href="{{ url_for('semester_plans.weekly_timetable', plan_id=plan.plan_id) }}">
+                    Weekly Timetable
+                </a>
+
+                <a class="academic-button secondary"
+                   href="{{ url_for('semester_plans.list_plans') }}">
+                    Back to Plans
+                </a>
+
+            </div>
+
+        </div>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% for category, message in messages %}
+                <div class="academic-alert {{ category }}">
+                    {{ message }}
+                </div>
+            {% endfor %}
+        {% endwith %}
+
+        <div class="academic-notice">
+            This is a planning draft. Adding a section here is not
+            official university registration.
+        </div>
+
+        <!-- Summary -->
+        <section class="academic-stat-grid">
+
+            <div class="academic-stat-card">
+                <span>Total Credit Hours</span>
+                <strong id="total-credit-hours">{{ total_credit_hours }}</strong>
+                <small>Planned this term</small>
+            </div>
+
+            <div class="academic-stat-card">
+                <span>Selected Sections</span>
+                <strong>{{ sections|length }}</strong>
+                <small>In this plan</small>
+            </div>
+
+            <div class="academic-stat-card">
+                <span>Schedule Status</span>
+                <strong class="planner-status {{ analysis.status }}">
+                    {% if analysis.status == 'conflict_free' %}
+                        Conflict-free
+                    {% elif analysis.status == 'conflicts' %}
+                        {{ analysis.conflicts|length }} conflict(s)
+                    {% elif analysis.status == 'unverified' %}
+                        Unverified
+                    {% else %}
+                        No sections
+                    {% endif %}
+                </strong>
+                <small>Based on meeting times</small>
+            </div>
+
+        </section>
+
+        <!-- FR-12: Conflicts and unverified sections -->
+        {% if analysis.conflicts %}
+
+            <section class="academic-panel planner-conflict-panel">
+
+                <h3>Schedule Conflicts</h3>
+
+                <div class="academic-table-wrapper">
+
+                    <table class="academic-table">
+
+                        <thead>
+                            <tr>
+                                <th>Day</th>
+                                <th>Overlapping Time</th>
+                                <th>First Course / Section</th>
+                                <th>Second Course / Section</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+                            {% for conflict in analysis.conflicts %}
+                                <tr>
+                                    <td>{{ conflict.day }}</td>
+                                    <td>{{ conflict.overlap_start }} &ndash; {{ conflict.overlap_end }}</td>
+                                    <td>
+                                        {{ conflict.first.label }}<br>
+                                        <small>{{ conflict.first.course_title }}
+                                            ({{ conflict.first.start_time }}&ndash;{{ conflict.first.end_time }})</small>
+                                    </td>
+                                    <td>
+                                        {{ conflict.second.label }}<br>
+                                        <small>{{ conflict.second.course_title }}
+                                            ({{ conflict.second.start_time }}&ndash;{{ conflict.second.end_time }})</small>
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+            </section>
+
+        {% elif analysis.status == 'conflict_free' %}
+
+            <div class="academic-alert success">
+                No schedule conflicts were found. All meeting times
+                in this plan are verified.
+            </div>
+
+        {% endif %}
+
+        {% if analysis.unverified_sections %}
+            <div class="academic-alert warning">
+                Unverified sections (missing or incomplete meeting times):
+                {% for section in analysis.unverified_sections %}
+                    {{ section.label }}{% if not loop.last %}, {% endif %}
+                {% endfor %}.
+                These sections cannot be checked for conflicts.
+            </div>
+        {% endif %}
+
+        <!-- FR-11: Planned sections -->
+        <section class="academic-panel">
+
+            <h3>Planned Sections</h3>
+
+            {% if sections %}
+
+                <div class="academic-table-wrapper">
+
+                    <table class="academic-table">
+
+                        <thead>
+                            <tr>
+                                <th>Course</th>
+                                <th>Section</th>
+                                <th>Meetings</th>
+                                <th>Credits</th>
+                                <th>Seats</th>
+                                <th>Status</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+
+                            {% for section in sections %}
+
+                                <tr class="{% if section.section_id in analysis.conflicting_section_ids %}planner-row-conflict{% endif %}">
+
+                                    <td>
+                                        <strong>{{ section.course_code }}</strong><br>
+                                        <small>{{ section.course_title }}</small>
+                                    </td>
+
+                                    <td>
+                                        {{ section.section_number }}<br>
+                                        <small>{{ section.instructor or 'Instructor not available' }}</small>
+                                    </td>
+
+                                    <td>
+                                        {% for meeting in section.meetings %}
+                                            <div class="planner-meeting">
+                                                {{ meeting.day_of_week or '?' }}
+                                                {{ meeting.start_label }}&ndash;{{ meeting.end_label }}
+                                                {% if meeting.location %}<small>({{ meeting.location }})</small>{% endif %}
+                                            </div>
+                                        {% else %}
+                                            <span class="academic-muted">No meeting times</span>
+                                        {% endfor %}
+                                    </td>
+
+                                    <td>{{ section.credit_hours }}</td>
+
+                                    <td>
+                                        {% if section.available_seats is none %}
+                                            <span class="academic-muted">Not available</span>
+                                        {% else %}
+                                            {{ section.available_seats }} / {{ section.capacity }}
+                                        {% endif %}
+                                    </td>
+
+                                    <td>
+                                        {% if section.section_id in analysis.conflicting_section_ids %}
+                                            <span class="planner-badge conflict">Conflict</span>
+                                        {% endif %}
+                                        {% if not section.has_verified_meetings %}
+                                            <span class="planner-badge unverified">Unverified</span>
+                                        {% endif %}
+                                        {% if not section.is_active or not section.course_is_active %}
+                                            <span class="planner-badge inactive">Inactive</span>
+                                        {% endif %}
+                                        {% if section.section_id not in analysis.conflicting_section_ids
+                                              and section.has_verified_meetings
+                                              and section.is_active %}
+                                            <span class="planner-badge ok">OK</span>
+                                        {% endif %}
+                                    </td>
+
+                                    <td>
+
+                                        <div class="planner-section-actions">
+
+                                            {% set options = replacement_options.get(section.section_id, []) %}
+
+                                            {% if options %}
+
+                                                <form method="POST"
+                                                      class="planner-inline-form"
+                                                      action="{{ url_for('semester_plans.replace_section', plan_id=plan.plan_id, section_id=section.section_id) }}"
+                                                      onsubmit="return confirm('Replace this section with the selected section? Your current section is kept if the replacement is invalid.');">
+
+                                                    <input type="hidden"
+                                                           name="csrf_token"
+                                                           value="{{ csrf_token() }}">
+
+                                                    <select name="new_section_id"
+                                                            aria-label="Replacement section for {{ section.label }}"
+                                                            required>
+                                                        <option value="">Replace with&hellip;</option>
+                                                        {% for option in options %}
+                                                            <option value="{{ option.section_id }}">
+                                                                Section {{ option.section_number }}
+                                                                {% for meeting in option.meetings %}
+                                                                    | {{ meeting.day_of_week[:3] if meeting.day_of_week else '?' }} {{ meeting.start_label }}-{{ meeting.end_label }}
+                                                                {% endfor %}
+                                                                {% if option.is_full %}(Full){% endif %}
+                                                            </option>
+                                                        {% endfor %}
+                                                    </select>
+
+                                                    <button type="submit"
+                                                            class="academic-button edit">
+                                                        Replace
+                                                    </button>
+
+                                                </form>
+
+                                            {% endif %}
+
+                                            <form method="POST"
+                                                  class="planner-inline-form"
+                                                  action="{{ url_for('semester_plans.remove_section', plan_id=plan.plan_id, section_id=section.section_id) }}"
+                                                  onsubmit="return confirm('Remove this section from the plan?');">
+
+                                                <input type="hidden"
+                                                       name="csrf_token"
+                                                       value="{{ csrf_token() }}">
+
+                                                <button type="submit"
+                                                        class="academic-button danger">
+                                                    Remove
+                                                </button>
+
+                                            </form>
+
+                                        </div>
+
+                                    </td>
+
+                                </tr>
+
+                            {% endfor %}
+
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+            {% else %}
+
+                <div class="academic-empty-state">
+                    <p>No sections selected yet. Add sections from the list below.</p>
+                </div>
+
+            {% endif %}
+
+        </section>
+
+        <!-- FR-10: Available sections -->
+        <section class="academic-panel">
+
+            <h3>Available Sections &mdash; {{ plan.term_name }}</h3>
+
+            <p class="academic-muted">
+                Prerequisites, seats and schedule conflicts are checked
+                when you add a section.
+            </p>
+
+            {% if available_sections %}
+
+                <div class="planner-filter">
+                    <label for="section-filter">Filter</label>
+                    <input id="section-filter"
+                           type="search"
+                           class="planner-text-input"
+                           placeholder="Course code or title">
+                </div>
+
+                <div class="academic-table-wrapper">
+
+                    <table class="academic-table" id="available-sections-table">
+
+                        <thead>
+                            <tr>
+                                <th>Course</th>
+                                <th>Section</th>
+                                <th>Meetings</th>
+                                <th>Credits</th>
+                                <th>Seats</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+
+                            {% for item in available_sections %}
+                                {% set section = item.section %}
+
+                                <tr data-search="{{ (section.course_code ~ ' ' ~ section.course_title)|lower }}">
+
+                                    <td>
+                                        <strong>{{ section.course_code }}</strong><br>
+                                        <small>{{ section.course_title }}</small>
+                                    </td>
+
+                                    <td>
+                                        {{ section.section_number }}<br>
+                                        <small>{{ section.instructor or 'Instructor not available' }}</small>
+                                    </td>
+
+                                    <td>
+                                        {% for meeting in section.meetings %}
+                                            <div class="planner-meeting">
+                                                {{ meeting.day_of_week or '?' }}
+                                                {{ meeting.start_label }}&ndash;{{ meeting.end_label }}
+                                                {% if meeting.location %}<small>({{ meeting.location }})</small>{% endif %}
+                                            </div>
+                                        {% else %}
+                                            <span class="planner-badge unverified">No meeting times</span>
+                                        {% endfor %}
+                                    </td>
+
+                                    <td>{{ section.credit_hours }}</td>
+
+                                    <td>
+                                        {% if section.available_seats is none %}
+                                            <span class="academic-muted">Not available</span>
+                                        {% elif section.is_full %}
+                                            <span class="planner-badge conflict">Full</span>
+                                        {% else %}
+                                            {{ section.available_seats }} / {{ section.capacity }}
+                                        {% endif %}
+                                    </td>
+
+                                    <td>
+                                        {% if item.course_already_planned %}
+
+                                            <span class="academic-muted">
+                                                Course already in plan &mdash; use Replace
+                                            </span>
+
+                                        {% else %}
+
+                                            <form method="POST"
+                                                  action="{{ url_for('semester_plans.add_section', plan_id=plan.plan_id) }}">
+
+                                                <input type="hidden"
+                                                       name="csrf_token"
+                                                       value="{{ csrf_token() }}">
+
+                                                <input type="hidden"
+                                                       name="section_id"
+                                                       value="{{ section.section_id }}">
+
+                                                <button type="submit"
+                                                        class="academic-button primary">
+                                                    Add
+                                                </button>
+
+                                            </form>
+
+                                        {% endif %}
+                                    </td>
+
+                                </tr>
+
+                            {% endfor %}
+
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+            {% else %}
+
+                <div class="academic-empty-state">
+                    <p>No other active sections are offered in this term.</p>
+                </div>
+
+            {% endif %}
+
+        </section>
+
+    </main>
+
+    <script>
+        // Client-side convenience filter only; all validation is on the server.
+        (function () {
+            var input = document.getElementById("section-filter");
+            var table = document.getElementById("available-sections-table");
+
+            if (!input || !table) {
+                return;
+            }
+
+            input.addEventListener("input", function () {
+                var term = input.value.trim().toLowerCase();
+                var rows = table.querySelectorAll("tbody tr");
+
+                rows.forEach(function (row) {
+                    var text = row.getAttribute("data-search") || "";
+                    row.style.display = text.indexOf(term) === -1 ? "none" : "";
+                });
+            });
+        })();
+    </script>
+
+</body>
+</html>

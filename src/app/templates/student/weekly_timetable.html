@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Weekly Timetable | {{ plan.plan_name }}</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/academic_records.css') }}">
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/semester_planner.css') }}">
+</head>
+
+<body>
+
+    <header>
+        <h1>Academic Course & Schedule Planner</h1>
+    </header>
+
+    <main class="academic-page">
+
+        <div class="academic-page-heading">
+
+            <div>
+                <h2>Weekly Timetable</h2>
+
+                <p>
+                    {{ plan.plan_name }} &middot; {{ plan.term_name }}
+                    &middot; {{ total_credit_hours }} credit hours
+                </p>
+            </div>
+
+            <a class="academic-button secondary"
+               href="{{ url_for('semester_plans.plan_details', plan_id=plan.plan_id) }}">
+                Back to Plan
+            </a>
+
+        </div>
+
+        {% if analysis.status == 'conflicts' %}
+            <div class="academic-alert error">
+                This timetable contains {{ analysis.conflicts|length }}
+                schedule conflict(s). Conflicting classes are highlighted.
+            </div>
+        {% elif analysis.status == 'unverified' %}
+            <div class="academic-alert warning">
+                No conflicts were found in the verified meeting times,
+                but some sections have missing meeting information, so the
+                timetable cannot be confirmed as conflict-free.
+            </div>
+        {% elif analysis.status == 'conflict_free' %}
+            <div class="academic-alert success">
+                Conflict-free: all meeting times were verified.
+            </div>
+        {% else %}
+            <div class="academic-empty-state">
+                <p>This plan has no sections yet.</p>
+            </div>
+        {% endif %}
+
+        {% if analysis.conflicts %}
+            <section class="academic-panel planner-conflict-panel">
+                <h3>Conflicts</h3>
+                <ul class="planner-conflict-list">
+                    {% for conflict in analysis.conflicts %}
+                        <li>
+                            <strong>{{ conflict.day }} {{ conflict.overlap_start }}&ndash;{{ conflict.overlap_end }}:</strong>
+                            {{ conflict.first.label }} ({{ conflict.first.course_title }})
+                            overlaps with
+                            {{ conflict.second.label }} ({{ conflict.second.course_title }})
+                        </li>
+                    {% endfor %}
+                </ul>
+            </section>
+        {% endif %}
+
+        <section class="planner-timetable"
+                 style="--planner-day-count: {{ timetable.days|length }};">
+
+            {% for day in timetable.days %}
+
+                <div class="planner-day">
+
+                    <h3>{{ day.day }}</h3>
+
+                    {% for session in day.sessions %}
+
+                        <div class="planner-session color-{{ session.color_index }}{% if session.in_conflict %} conflict{% endif %}">
+
+                            <span class="planner-session-time">
+                                {{ session.start_time }}&ndash;{{ session.end_time }}
+                            </span>
+
+                            <strong>{{ session.course_code }}</strong>
+
+                            <span>Section {{ session.section_number }}</span>
+
+                            {% if session.location %}
+                                <small>{{ session.location }}</small>
+                            {% endif %}
+
+                            {% if session.in_conflict %}
+                                <span class="planner-badge conflict">Conflict</span>
+                            {% endif %}
+
+                        </div>
+
+                    {% else %}
+
+                        <p class="academic-muted planner-free-day">No classes</p>
+
+                    {% endfor %}
+
+                </div>
+
+            {% endfor %}
+
+        </section>
+
+        {% if timetable.unverified_sections %}
+            <section class="academic-panel">
+                <h3>Unverified Sections</h3>
+                <p class="academic-muted">
+                    These sections have missing or incomplete meeting times
+                    and are not placed in the timetable.
+                </p>
+                <ul>
+                    {% for section in timetable.unverified_sections %}
+                        <li>{{ section.label }} &mdash; {{ section.course_title }}</li>
+                    {% endfor %}
+                </ul>
+            </section>
+        {% endif %}
+
+    </main>
+
+</body>
+</html>

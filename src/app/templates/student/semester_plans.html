@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Semester Plans | Academic Planner</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/academic_records.css') }}">
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/semester_planner.css') }}">
+</head>
+
+<body>
+
+    <header>
+        <h1>Academic Course & Schedule Planner</h1>
+    </header>
+
+    <main class="academic-page">
+
+        <div class="academic-page-heading">
+
+            <div>
+                <h2>Semester Plans</h2>
+
+                <p>
+                    Create and compare plans for upcoming
+                    academic terms.
+                </p>
+            </div>
+
+            <div class="planner-heading-actions">
+
+                <a class="academic-button primary"
+                   href="{{ url_for('semester_plans.create_plan') }}">
+                    Create New Plan
+                </a>
+
+                <a class="academic-button secondary"
+                   href="{{ url_for('home.student_dashboard') }}">
+                    Back to Dashboard
+                </a>
+
+            </div>
+
+        </div>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% for category, message in messages %}
+                <div class="academic-alert {{ category }}">
+                    {{ message }}
+                </div>
+            {% endfor %}
+        {% endwith %}
+
+        <div class="academic-notice">
+            Semester plans are planning drafts only. Adding a section
+            to a plan is not official university registration.
+        </div>
+
+        <section class="academic-panel">
+
+            <h3>Your Plans</h3>
+
+            {% if plans %}
+
+                <div class="academic-table-wrapper">
+
+                    <table class="academic-table">
+
+                        <thead>
+                            <tr>
+                                <th>Plan Name</th>
+                                <th>Academic Term</th>
+                                <th>Sections</th>
+                                <th>Credit Hours</th>
+                                <th>Last Updated</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+
+                            {% for plan in plans %}
+
+                                <tr>
+
+                                    <td>
+                                        {{ plan.plan_name }}
+
+                                        {% if plan.is_preferred %}
+                                            <span class="planner-badge preferred">
+                                                Preferred
+                                            </span>
+                                        {% endif %}
+                                    </td>
+
+                                    <td>{{ plan.term_name }}</td>
+
+                                    <td>{{ plan.section_count }}</td>
+
+                                    <td>{{ plan.total_credit_hours }}</td>
+
+                                    <td>
+                                        {% if plan.updated_at %}
+                                            {{ plan.updated_at.strftime('%Y-%m-%d %H:%M') }}
+                                        {% else %}
+                                            N/A
+                                        {% endif %}
+                                    </td>
+
+                                    <td>
+
+                                        <div class="academic-record-actions">
+
+                                            <a class="academic-button primary"
+                                               href="{{ url_for('semester_plans.plan_details', plan_id=plan.plan_id) }}">
+                                                Open
+                                            </a>
+
+                                            {% if not plan.is_preferred %}
+
+                                                <form method="POST"
+                                                      action="{{ url_for('semester_plans.set_preferred', plan_id=plan.plan_id) }}">
+
+                                                    <input type="hidden"
+                                                           name="csrf_token"
+                                                           value="{{ csrf_token() }}">
+
+                                                    <button type="submit"
+                                                            class="academic-button secondary">
+                                                        Set Preferred
+                                                    </button>
+
+                                                </form>
+
+                                            {% endif %}
+
+                                        </div>
+
+                                    </td>
+
+                                </tr>
+
+                            {% endfor %}
+
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+            {% else %}
+
+                <div class="academic-empty-state">
+
+                    <p>You have not created any semester plans yet.</p>
+
+                    <a class="academic-button primary"
+                       href="{{ url_for('semester_plans.create_plan') }}">
+                        Create Your First Plan
+                    </a>
+
+                </div>
+
+            {% endif %}
+
+        </section>
+
+    </main>
+
+</body>
+</html>

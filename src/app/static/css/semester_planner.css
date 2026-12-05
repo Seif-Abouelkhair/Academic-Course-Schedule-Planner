@@ -1,0 +1,219 @@
+/* FR-09 to FR-12: Semester planner and weekly timetable */
+
+.planner-heading-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+}
+
+.planner-heading-actions form {
+    margin: 0;
+}
+
+.academic-alert.warning {
+    background: #fef3c7;
+    color: #92400e;
+    border: 1px solid #fcd34d;
+}
+
+/* Badges */
+
+.planner-badge {
+    display: inline-block;
+    padding: 2px 8px;
+    margin: 2px 2px 2px 0;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    vertical-align: middle;
+}
+
+.planner-badge.preferred {
+    background: #dbeafe;
+    color: #1e3a5f;
+}
+
+.planner-badge.conflict {
+    background: #fee2e2;
+    color: #991b1b;
+}
+
+.planner-badge.unverified {
+    background: #fef3c7;
+    color: #92400e;
+}
+
+.planner-badge.inactive {
+    background: #e5e7eb;
+    color: #374151;
+}
+
+.planner-badge.ok {
+    background: #dcfce7;
+    color: #166534;
+}
+
+/* Schedule status */
+
+.planner-status.conflict_free {
+    color: #166534;
+}
+
+.planner-status.conflicts {
+    color: #991b1b;
+}
+
+.planner-status.unverified {
+    color: #92400e;
+}
+
+.planner-conflict-panel {
+    border-color: #fca5a5;
+}
+
+.planner-conflict-list {
+    margin: 0;
+    padding-left: 20px;
+    line-height: 1.7;
+}
+
+.planner-row-conflict td {
+    background: #fff1f2;
+}
+
+/* Forms */
+
+.planner-text-input {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    font-size: 15px;
+    box-sizing: border-box;
+}
+
+.planner-text-input:focus {
+    outline: 2px solid #1e3a5f;
+    outline-offset: 1px;
+}
+
+.planner-checkbox label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: normal;
+}
+
+.planner-meeting {
+    white-space: nowrap;
+    font-size: 14px;
+}
+
+.planner-section-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.planner-inline-form {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    margin: 0;
+}
+
+.planner-inline-form select {
+    max-width: 240px;
+    padding: 6px;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+}
+
+.planner-filter {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    margin: 10px 0 15px;
+    max-width: 420px;
+}
+
+/* Weekly timetable */
+
+.planner-timetable {
+    display: grid;
+    grid-template-columns: repeat(var(--planner-day-count, 5), minmax(150px, 1fr));
+    gap: 12px;
+    margin: 25px 0;
+    overflow-x: auto;
+}
+
+.planner-day {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 12px;
+    min-height: 160px;
+}
+
+.planner-day h3 {
+    margin: 0 0 12px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid #e2e8f0;
+    font-size: 16px;
+    text-align: center;
+}
+
+.planner-session {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 10px;
+    margin-bottom: 10px;
+    border-radius: 8px;
+    border-left: 5px solid #1e3a5f;
+    background: #eff6ff;
+    font-size: 14px;
+}
+
+.planner-session-time {
+    font-weight: 600;
+    color: #334155;
+}
+
+.planner-session.conflict {
+    border: 2px solid #dc2626;
+    border-left-width: 5px;
+    background: #fee2e2;
+}
+
+.planner-free-day {
+    text-align: center;
+}
+
+/* Different courses are visually distinguished */
+.planner-session.color-0 { border-left-color: #1e3a5f; background: #eff6ff; }
+.planner-session.color-1 { border-left-color: #047857; background: #ecfdf5; }
+.planner-session.color-2 { border-left-color: #7c3aed; background: #f5f3ff; }
+.planner-session.color-3 { border-left-color: #b45309; background: #fffbeb; }
+.planner-session.color-4 { border-left-color: #be185d; background: #fdf2f8; }
+.planner-session.color-5 { border-left-color: #0e7490; background: #ecfeff; }
+.planner-session.color-6 { border-left-color: #4d7c0f; background: #f7fee7; }
+.planner-session.color-7 { border-left-color: #475569; background: #f8fafc; }
+
+.planner-session.conflict[class*="color-"] {
+    border-color: #dc2626;
+    background: #fee2e2;
+}
+
+@media (max-width: 900px) {
+
+    .planner-timetable {
+        grid-template-columns: 1fr;
+    }
+
+    .planner-inline-form {
+        flex-direction: column;
+        align-items: stretch;
+    }
+}
