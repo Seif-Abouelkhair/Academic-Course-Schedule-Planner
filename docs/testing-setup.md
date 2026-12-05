@@ -214,3 +214,98 @@ Following the correction, all 57 automated tests passed. CSRF protection remaine
 ### Conclusion
 
 FR-02 has been implemented and verified for the current Phase 4 development scope. All existing FR-01 and foundation tests continue to pass without regression.
+## FR-03: Role-Based Access Control Testing
+
+### Implemented Functionality
+
+- Student and administrator role verification.
+- Database-backed authorization.
+- Student and administrator identity retrieval.
+- Authentication-required decorator.
+- Role-required decorator.
+- Request-scoped authenticated identity.
+- Student ownership verification helper.
+- Rejection of nonexistent accounts.
+- Rejection of unsupported roles.
+- Rejection of missing role-specific records.
+- Prevention of unauthorized cross-role access.
+- Custom HTTP 403 Access Denied page.
+- Dynamic response cache protection.
+
+### Automated Test Results
+
+| Test File | Tests | Passed | Failed |
+|---|---:|---:|---:|
+| test_database.py | 2 | 2 | 0 |
+| test_home.py | 2 | 2 | 0 |
+| test_registration.py | 11 | 11 | 0 |
+| test_registration_integration.py | 5 | 5 | 0 |
+| test_user_repository.py | 2 | 2 | 0 |
+| test_login.py | 12 | 12 | 0 |
+| test_login_integration.py | 23 | 23 | 0 |
+| test_rbac.py | 21 | 21 | 0 |
+| test_rbac_integration.py | 20 | 20 | 0 |
+| **Total** | **98** | **98** | **0** |
+
+### Testing Environment
+
+- Test date: December 5, 2026.
+- Python version: 3.14.2.
+- pytest version: 9.2.0.
+- pytest-flask version: 1.3.0.
+- Operating system: Windows.
+- Test database: academic_planner_test.
+- Pass rate: 100%.
+
+### Unit Testing
+
+The 21 RBAC unit tests verify authentication decorators, role validation, database role precedence, request identity, invalid accounts, missing role-specific records, and student ownership verification.
+
+Database access is mocked to isolate authorization logic.
+
+### Integration Testing
+
+The 20 RBAC integration tests verify repository identity lookup, authenticated sessions, cross-role access prevention, custom error responses, student ownership checks, and cache-control headers.
+
+Ownership verification uses test-only routes to validate the shared authorization mechanism without exposing additional production routes.
+
+### Manual Browser Testing
+
+| Test Scenario | Result |
+|---|---|
+| Guest access to student dashboard | Passed |
+| Guest access to administrator dashboard | Passed |
+| Student access to student dashboard | Passed |
+| Administrator access to administrator dashboard | Passed |
+| Student access to restricted administrator dashboard | Passed |
+| Administrator access to restricted student dashboard | Passed |
+| Custom 403 error page | Passed |
+| Role-specific return navigation | Passed |
+| Logout and protected page access | Passed |
+| Browser history and protected page refresh | Passed |
+| Dynamic response cache headers | Passed |
+| Static resource cache policy | Passed |
+
+### Issue Identified and Resolved
+
+During browser verification, Flask initially displayed its default Forbidden page instead of the custom Access Denied template.
+
+After troubleshooting and refreshing the running application, the custom error page displayed correctly.
+
+The precise underlying cause was not independently established.
+
+### Current Limitations
+
+- Ownership tests currently verify the reusable authorization mechanism through test-only routes.
+- Actual academic record and semester plan ownership enforcement must be tested when the corresponding features are implemented.
+- Future protected controllers must explicitly apply the authorization decorators.
+- Cache-control headers do not replace server-side authorization.
+- Production security enhancements remain outside the current implementation scope.
+
+### Conclusion
+
+The shared FR-03 authorization mechanism has been implemented and verified for the current application scope.
+
+All 41 new RBAC tests and all 57 previous tests pass successfully without regression.
+
+The authorization guide provides implementation rules for integrating subsequent functional requirements.
