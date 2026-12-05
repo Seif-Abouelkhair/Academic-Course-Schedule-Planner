@@ -37,16 +37,68 @@
             and track your academic progress.
         </p>
 
-        <p class="status">
-            Application foundation is running successfully.
-        </p>
+        {% if session.get("user_id") %}
 
-        <div class="home-actions">
-            <a href="{{ url_for('auth.register') }}"
-               class="btn-primary">
-                Create Student Account
-            </a>
-        </div>
+            <h3>Welcome, {{ session.get("full_name") }}</h3>
+
+            <p class="status">
+                You are logged in successfully.
+            </p>
+
+            <div class="home-actions">
+
+                {% if session.get("role") == "student" %}
+
+                    <a href="{{ url_for('home.student_dashboard') }}"
+                       class="btn-primary">
+                        Student Dashboard
+                    </a>
+
+                {% elif session.get("role") == "admin" %}
+
+                    <a href="{{ url_for('home.admin_dashboard') }}"
+                       class="btn-primary">
+                        Administrator Dashboard
+                    </a>
+
+                {% endif %}
+
+                <form method="POST"
+                      action="{{ url_for('auth.logout') }}">
+
+                    <input type="hidden"
+                           name="csrf_token"
+                           value="{{ csrf_token() }}">
+
+                    <button type="submit" class="btn-secondary">
+                        Logout
+                    </button>
+
+                </form>
+
+            </div>
+
+        {% else %}
+
+            <p class="status">
+                Application foundation is running successfully.
+            </p>
+
+            <div class="home-actions">
+
+                <a href="{{ url_for('auth.login') }}"
+                   class="btn-primary">
+                    Login
+                </a>
+
+                <a href="{{ url_for('auth.register') }}"
+                   class="btn-secondary">
+                    Create Student Account
+                </a>
+
+            </div>
+
+        {% endif %}
 
     </main>
 

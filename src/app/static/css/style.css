@@ -25,6 +25,7 @@ main {
     color: #218838;
     font-weight: bold;
 }
+
 /* Authentication pages */
 
 .auth-container {
@@ -85,22 +86,43 @@ main {
     line-height: 1.5;
 }
 
+/* Buttons */
+
 .btn-primary {
     display: inline-block;
     width: 100%;
     padding: 13px;
     background-color: #1e3a5f;
     color: #ffffff;
-    border: none;
+    border: 1px solid #1e3a5f;
     border-radius: 6px;
     font-size: 16px;
     font-weight: bold;
     cursor: pointer;
     box-sizing: border-box;
+    text-decoration: none;
 }
 
 .btn-primary:hover {
     background-color: #142b48;
+}
+
+.btn-secondary {
+    display: inline-block;
+    padding: 13px 25px;
+    background-color: #ffffff;
+    color: #1e3a5f;
+    border: 1px solid #1e3a5f;
+    border-radius: 6px;
+    font-size: 16px;
+    font-weight: bold;
+    cursor: pointer;
+    box-sizing: border-box;
+    text-decoration: none;
+}
+
+.btn-secondary:hover {
+    background-color: #e8eef5;
 }
 
 .auth-footer {
@@ -142,22 +164,49 @@ main {
     border: 1px solid #b7dfc2;
 }
 
-/* Responsive authentication layout */
+/* Home page navigation */
+
+.home-actions {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 15px;
+    margin-top: 25px;
+}
+
+.home-actions .btn-primary,
+.home-actions .btn-secondary {
+    width: auto;
+    padding: 13px 25px;
+    text-decoration: none;
+}
+
+.home-actions form {
+    margin: 0;
+}
+
+/* Responsive layout */
 
 @media (max-width: 600px) {
+
+    main {
+        margin: 20px 15px;
+        padding: 20px;
+    }
+
     .auth-container {
         margin: 20px 15px;
         padding: 20px;
     }
-}
-/* Home page navigation */
 
-.home-actions {
-    margin-top: 25px;
-}
+    .home-actions {
+        flex-direction: column;
+    }
 
-.home-actions .btn-primary {
-    width: auto;
-    padding: 13px 25px;
-    text-decoration: none;
+    .home-actions .btn-primary,
+    .home-actions .btn-secondary,
+    .home-actions form {
+        width: 100%;
+    }
 }

@@ -1,10 +1,18 @@
 import re
 
 from flask import current_app
-from werkzeug.security import generate_password_hash
+from werkzeug.security import (
+    generate_password_hash,
+    check_password_hash
+)
 from mysql.connector.errors import IntegrityError
 
 from ..repositories.repository_factory import RepositoryFactory
+
+
+DUMMY_PASSWORD_HASH = generate_password_hash(
+    "dummy-password-for-invalid-login"
+)
 
 
 class AuthService:
@@ -159,3 +167,49 @@ class AuthService:
             ]
 
         return True, ["Account created successfully."]
+
+    def authenticate_user(self, email, password):
+        email = email.strip().lower()
+
+        error_message = "Invalid email or password."
+
+        # Validate submitted credentials
+        if not email or not password:
+            return False, error_message
+
+        if len(email) > 150 or len(password) > 128:
+            return False, error_message
+
+        # Retrieve the registered account
+        user = self.user_repository.find_by_email(email)
+
+        # Perform password verification even if the account
+        # does not exist to reduce timing differences
+        password_hash = (
+            user["password_hash"]
+            if user is not None
+            else DUMMY_PASSWORD_HASH
+        )
+
+        password_valid = check_password_hash(
+            password_hash,
+            password
+        )
+
+        if user is None or not password_valid:
+            return False, error_message
+
+        # Reject unsupported account roles
+        if user["role"] not in ("student", "admin"):
+            return False, error_message
+
+        # Return authenticated user information
+        # without exposing the password hash
+        authenticated_user = {
+            "user_id": user["user_id"],
+            "full_name": user["full_name"],
+            "email": user["email"],
+            "role": user["role"]
+        }
+
+        return True, authenticated_user
