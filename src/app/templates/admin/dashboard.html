@@ -1,13 +1,21 @@
 <!DOCTYPE html>
 <html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-    <title>Administrator Dashboard | Academic Course & Schedule Planner</title>
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Administrator Dashboard | Academic Planner</title>
 
     <link rel="stylesheet"
           href="{{ url_for('static', filename='css/style.css') }}">
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/academic_records.css') }}">
+
 </head>
 
 <body>
@@ -16,38 +24,49 @@
         <h1>Academic Course & Schedule Planner</h1>
     </header>
 
-    <main>
+    <main class="academic-page">
 
         {% with messages = get_flashed_messages(with_categories=true) %}
-            {% if messages %}
-                <div class="messages">
-                    {% for category, message in messages %}
-                        <div class="alert alert-{{ category }}">
-                            {{ message }}
-                        </div>
-                    {% endfor %}
+
+            {% for category, message in messages %}
+
+                <div class="academic-alert {{ category }}">
+                    {{ message }}
                 </div>
-            {% endif %}
+
+            {% endfor %}
+
         {% endwith %}
 
-        <h2>Administrator Dashboard</h2>
+        <div class="academic-page-heading">
 
-        <h3>Welcome, {{ full_name }}</h3>
+            <div>
 
-        <p>Manage academic courses, sections and system information.</p>
+                <h2>Administrator Dashboard</h2>
 
-        <p>Account Role: Administrator</p>
+                <h3>Welcome, {{ full_name }}</h3>
 
-        <div class="home-actions">
+                <p>
+                    Manage academic courses, sections
+                    and system information.
+                </p>
+
+                <p>
+                    <strong>Account Role:</strong> Administrator
+                </p>
+
+            </div>
 
             <form method="POST"
-                  action="{{ url_for('auth.logout') }}">
+                  action="{{ url_for('auth.logout') }}"
+                  class="dashboard-logout-form">
 
                 <input type="hidden"
                        name="csrf_token"
                        value="{{ csrf_token() }}">
 
-                <button type="submit" class="btn-primary">
+                <button type="submit"
+                        class="academic-button danger">
                     Logout
                 </button>
 
@@ -55,7 +74,49 @@
 
         </div>
 
+        <section class="academic-panel">
+
+            <h3>Administration Tools</h3>
+
+            <div class="dashboard-feature-grid">
+
+                <!-- FR-04: Administrator Course Catalog -->
+                <article class="dashboard-feature-card">
+
+                    <h3>Course Catalog</h3>
+
+                    <p>
+                        Browse all academic courses,
+                        including active and inactive courses.
+                    </p>
+
+                    <p>
+                        Search and filter academic courses
+                        by department, credits and term.
+                    </p>
+
+                    <a class="academic-button primary"
+                       href="{{ url_for('course.catalog') }}">
+
+                        View Course Catalog
+
+                    </a>
+
+                </article>
+
+            </div>
+
+        </section>
+
+        <div class="academic-notice">
+
+            Academic information is maintained for
+            academic planning purposes.
+
+        </div>
+
     </main>
 
 </body>
+
 </html>

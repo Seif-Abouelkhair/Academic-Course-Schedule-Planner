@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Course Catalog | Academic Planner</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/academic_records.css') }}">
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/course_catalog.css') }}">
+</head>
+
+<body>
+
+<header>
+    <h1>Academic Course & Schedule Planner</h1>
+</header>
+
+<main class="academic-page">
+
+    <div class="academic-page-heading">
+        <div>
+            <h2>Course Catalog</h2>
+            <p>Explore academic courses and available offerings.</p>
+        </div>
+
+        <a class="academic-button secondary"
+           href="{{ url_for('home.admin_dashboard' if is_admin else 'home.student_dashboard') }}">
+            Back to Dashboard
+        </a>
+    </div>
+
+    <section class="academic-panel">
+
+        <h3>Search and Filter Courses</h3>
+
+        <form method="GET"
+              action="{{ url_for('course.catalog') }}"
+              class="catalog-filters">
+
+            <div class="catalog-field">
+                <label for="q">Search</label>
+                <input id="q" name="q" type="search"
+                       maxlength="150"
+                       placeholder="Course code, title or keyword"
+                       value="{{ filters.q }}">
+            </div>
+
+            <div class="catalog-field">
+                <label for="department">Department</label>
+
+                <select id="department" name="department">
+                    <option value="">All departments</option>
+
+                    {% for department in departments %}
+                    <option value="{{ department.department }}"
+                        {% if filters.department == department.department %}
+                            selected
+                        {% endif %}>
+                        {{ department.department }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="catalog-field">
+                <label for="min_credits">Minimum Credits</label>
+                <input type="number" min="0"
+                       id="min_credits" name="min_credits"
+                       value="{{ filters.min_credits if filters.min_credits is not none else '' }}">
+            </div>
+
+            <div class="catalog-field">
+                <label for="max_credits">Maximum Credits</label>
+                <input type="number" min="0"
+                       id="max_credits" name="max_credits"
+                       value="{{ filters.max_credits if filters.max_credits is not none else '' }}">
+            </div>
+
+            <div class="catalog-field">
+                <label for="term_id">Academic Term</label>
+
+                <select id="term_id" name="term_id">
+                    <option value="">All terms</option>
+
+                    {% for term in terms %}
+                    <option value="{{ term.term_id }}"
+                        {% if filters.term_id == term.term_id %}
+                            selected
+                        {% endif %}>
+                        {{ term.term_name }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="catalog-actions">
+                <button class="academic-button primary"
+                        type="submit">
+                    Search
+                </button>
+
+                <a class="academic-button secondary"
+                   href="{{ url_for('course.catalog') }}">
+                    Clear Filters
+                </a>
+            </div>
+
+        </form>
+
+    </section>
+
+    {% for error in errors %}
+        <div class="academic-alert error">
+            {{ error }}
+        </div>
+    {% endfor %}
+
+    {% if not errors %}
+
+        <p><strong>{{ total }}</strong> matching course(s)</p>
+
+        {% if courses %}
+
+            <div class="catalog-grid">
+
+                {% for course in courses %}
+
+                <article class="catalog-card">
+
+                    <span class="catalog-code">
+                        {{ course.course_code }}
+                    </span>
+
+                    <h3>{{ course.course_title }}</h3>
+
+                    <p>
+                        <strong>Department:</strong>
+                        {{ course.department }}
+                    </p>
+
+                    <p>
+                        <strong>Credit Hours:</strong>
+                        {{ course.credit_hours }}
+                    </p>
+
+                    <p>
+                        {{ (course.description or 'Description unavailable.') | truncate(180) }}
+                    </p>
+
+                    {% if is_admin %}
+                        <p>
+                            <strong>Status:</strong>
+                            {{ 'Active' if course.is_active else 'Inactive' }}
+                        </p>
+                    {% endif %}
+
+                </article>
+
+                {% endfor %}
+
+            </div>
+
+            <nav class="catalog-pagination"
+                 aria-label="Catalog pagination">
+
+                {% if page > 1 %}
+                    <a class="academic-button secondary"
+                       href="{{ url_for('course.catalog', page=page-1, **filters) }}">
+                        Previous
+                    </a>
+                {% endif %}
+
+                <span>Page {{ page }} of {{ total_pages }}</span>
+
+                {% if page < total_pages %}
+                    <a class="academic-button secondary"
+                       href="{{ url_for('course.catalog', page=page+1, **filters) }}">
+                        Next
+                    </a>
+                {% endif %}
+
+            </nav>
+
+        {% else %}
+
+            <section class="academic-panel">
+                <h3>No matching courses found</h3>
+                <p>Try different keywords or clear your filters.</p>
+
+                <a class="academic-button primary"
+                   href="{{ url_for('course.catalog') }}">
+                    Clear Filters
+                </a>
+            </section>
+
+        {% endif %}
+
+    {% endif %}
+
+    <div class="academic-notice">
+        Course information is provided for academic planning
+        and does not represent official university registration.
+    </div>
+
+</main>
+
+</body>
+</html>

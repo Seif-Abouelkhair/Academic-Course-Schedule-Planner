@@ -4,6 +4,8 @@ from .completed_course_repository import (
     CompletedCourseRepository
 )
 
+from .course_repository import CourseRepository
+
 
 class RepositoryFactory:
 
@@ -16,3 +18,8 @@ class RepositoryFactory:
     def create_completed_course_repository():
 
         return CompletedCourseRepository()
+
+    @staticmethod
+    def create_course_repository():
+
+        return CourseRepository()
