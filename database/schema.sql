@@ -65,6 +65,7 @@ CREATE TABLE IF NOT EXISTS Courses (
     description TEXT,
     department VARCHAR(100) NOT NULL,
     credit_hours INT NOT NULL,
+    is_active BOOLEAN NOT NULL DEFAULT TRUE,
 
     CHECK (credit_hours > 0)
 );
@@ -75,14 +76,12 @@ CREATE TABLE IF NOT EXISTS Courses (
 CREATE TABLE IF NOT EXISTS Prerequisites (
     course_id INT NOT NULL,
     prerequisite_course_id INT NOT NULL,
+    minimum_grade VARCHAR(10) DEFAULT NULL,
 
     PRIMARY KEY (course_id, prerequisite_course_id),
 
-    FOREIGN KEY (course_id)
-        REFERENCES Courses(course_id),
-
-    FOREIGN KEY (prerequisite_course_id)
-        REFERENCES Courses(course_id),
+    FOREIGN KEY (course_id) REFERENCES Courses(course_id),
+    FOREIGN KEY (prerequisite_course_id) REFERENCES Courses(course_id),
 
     CHECK (course_id <> prerequisite_course_id)
 );
@@ -109,16 +108,18 @@ CREATE TABLE IF NOT EXISTS Sections (
     section_number VARCHAR(20) NOT NULL,
     instructor VARCHAR(100),
     capacity INT NOT NULL,
+    is_active BOOLEAN NOT NULL DEFAULT TRUE,
+    available_seats INT DEFAULT NULL,
 
     UNIQUE (course_id, term_id, section_number),
 
-    FOREIGN KEY (course_id)
-        REFERENCES Courses(course_id),
+    FOREIGN KEY (course_id) REFERENCES Courses(course_id),
+    FOREIGN KEY (term_id) REFERENCES AcademicTerms(term_id),
 
-    FOREIGN KEY (term_id)
-        REFERENCES AcademicTerms(term_id),
+    CHECK (capacity > 0),
 
-    CHECK (capacity > 0)
+    CONSTRAINT chk_available_seats
+    CHECK (available_seats >= 0 AND available_seats <= capacity)
 );
 
 
@@ -152,17 +153,15 @@ CREATE TABLE IF NOT EXISTS SemesterPlans (
     student_id INT NOT NULL,
     term_id INT NOT NULL,
     plan_name VARCHAR(100) NOT NULL,
+    is_preferred BOOLEAN NOT NULL DEFAULT FALSE,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
         ON UPDATE CURRENT_TIMESTAMP,
 
     UNIQUE (student_id, term_id, plan_name),
 
-    FOREIGN KEY (student_id)
-        REFERENCES Students(student_id),
-
-    FOREIGN KEY (term_id)
-        REFERENCES AcademicTerms(term_id)
+    FOREIGN KEY (student_id) REFERENCES Students(student_id),
+    FOREIGN KEY (term_id) REFERENCES AcademicTerms(term_id)
 );
 
 
