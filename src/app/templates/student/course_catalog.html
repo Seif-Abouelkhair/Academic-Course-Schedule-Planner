@@ -139,7 +139,7 @@
                         {{ course.course_code }}
                     </span>
 
-                    <h3>{{ course.course_title }}</h3>
+                    <h3>{{ course.course_title }}</h3><p><a class='academic-button primary' href="{{ url_for('course.details', course_id=course.course_id, term_id=filters.term_id) }}">View Details</a></p>
 
                     <p>
                         <strong>Department:</strong>

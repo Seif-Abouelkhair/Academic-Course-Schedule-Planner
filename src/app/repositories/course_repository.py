@@ -15,6 +15,7 @@ class CourseRepository(BaseRepository):
         keyword = filters.get("q")
 
         if keyword:
+
             pattern = f"%{keyword}%"
 
             conditions.append("""
@@ -28,18 +29,22 @@ class CourseRepository(BaseRepository):
             params.extend([pattern, pattern, pattern])
 
         if filters.get("department"):
+
             conditions.append("c.department = %s")
             params.append(filters["department"])
 
         if filters.get("min_credits") is not None:
+
             conditions.append("c.credit_hours >= %s")
             params.append(filters["min_credits"])
 
         if filters.get("max_credits") is not None:
+
             conditions.append("c.credit_hours <= %s")
             params.append(filters["max_credits"])
 
         if filters.get("term_id") is not None:
+
             conditions.append("""
                 EXISTS (
                     SELECT 1
@@ -63,6 +68,13 @@ class CourseRepository(BaseRepository):
             tuple(params)
         )
 
+        total = count["total"]
+
+        page = min(
+            page,
+            max(1, (total + per_page - 1) // per_page)
+        )
+
         courses = self.fetch_all(
             f"""
             SELECT
@@ -84,7 +96,7 @@ class CourseRepository(BaseRepository):
             ])
         )
 
-        return courses, count["total"]
+        return courses, total
 
     def get_departments(self, include_inactive=False):
 
@@ -108,3 +120,75 @@ class CourseRepository(BaseRepository):
             FROM AcademicTerms
             ORDER BY start_date DESC
         """)
+
+    def find_course_by_id(self, course_id):
+
+        return self.fetch_one("""
+            SELECT course_id, course_code,
+                   course_title, description,
+                   department, credit_hours,
+                   is_active
+            FROM Courses
+            WHERE course_id = %s
+        """, (course_id,))
+
+    def get_prerequisites(self, course_id):
+
+        return self.fetch_all("""
+            SELECT
+                p.prerequisite_course_id,
+                p.minimum_grade,
+                c.course_code,
+                c.course_title,
+                c.is_active
+            FROM Prerequisites p
+            JOIN Courses c
+                ON c.course_id = p.prerequisite_course_id
+            WHERE p.course_id = %s
+            ORDER BY c.course_code
+        """, (course_id,))
+
+    def get_sections(self, course_id, term_id,
+                     include_inactive=False):
+
+        query = """
+            SELECT
+                s.section_id,
+                s.section_number,
+                s.course_id,
+                s.term_id,
+                s.instructor,
+                s.capacity,
+                s.available_seats,
+                s.is_active,
+                t.term_name
+            FROM Sections s
+            JOIN AcademicTerms t
+                ON t.term_id = s.term_id
+            WHERE s.course_id = %s
+              AND s.term_id = %s
+        """
+
+        if not include_inactive:
+            query += " AND s.is_active = TRUE"
+
+        query += " ORDER BY s.section_number"
+
+        return self.fetch_all(
+            query,
+            (course_id, term_id)
+        )
+
+    def get_meeting_times(self, section_id):
+
+        return self.fetch_all("""
+            SELECT
+                meeting_id,
+                day_of_week,
+                start_time,
+                end_time,
+                location
+            FROM MeetingTimes
+            WHERE section_id = %s
+            ORDER BY day_of_week, start_time
+        """, (section_id,))
