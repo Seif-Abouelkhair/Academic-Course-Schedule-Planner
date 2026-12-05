@@ -309,3 +309,125 @@ The shared FR-03 authorization mechanism has been implemented and verified for t
 All 41 new RBAC tests and all 57 previous tests pass successfully without regression.
 
 The authorization guide provides implementation rules for integrating subsequent functional requirements.
+## FR-08 — Maintain Completed Courses Testing
+
+### Automated Unit Testing
+
+| Test File | Passed Tests |
+|---|---:|
+| test_completed_course.py | 7 |
+| test_completed_course_repository.py | 29 |
+| test_gpa_service.py | 19 |
+| test_progress_service.py | 25 |
+| test_academic_record_service.py | 42 |
+| Total | 122 |
+
+### Automated Integration Testing
+
+The file tests/test_completed_course_integration.py contains 49 integration tests covering:
+
+- Academic record page accessibility.
+- Academic summary calculations.
+- Student dashboard navigation.
+- Academic record creation, modification and deletion.
+- Failed and repeated course attempts.
+- Duplicate record prevention.
+- Invalid input rejection.
+- Automatic earned credit calculations.
+- Manipulated form data rejection.
+- Student ownership enforcement.
+- Unauthorized administrator and guest access.
+- CSRF protection.
+- Database integrity constraints.
+- Cross-student repository operations.
+- HTTP cache-control behavior.
+
+### Integration Testing Issue and Resolution
+
+During the initial integration test execution, 42 tests passed and 7 failed.
+
+The failed tests involved temporary academic records created after student authentication.
+
+The observed behavior was consistent with pytest-flask maintaining a persistent application context while MySQL retained an earlier transaction snapshot.
+
+Consequently, some newly inserted temporary records were not visible to subsequent application requests.
+
+This caused unexpected HTTP 404 responses during record modification and deletion, as well as a duplicate attempt being rejected by the database rather than the initial service validation.
+
+The issue was resolved by overriding the pytest-flask _push_request_context fixture in tests/conftest.py.
+
+This allows individual test-client requests to manage their application contexts and database connections more closely to normal Flask request execution.
+
+No application controllers, repositories, business rules or test assertions were weakened or modified to resolve these failures.
+
+After applying the fixture correction:
+
+- All 49 FR-08 integration tests passed.
+- All 122 FR-08 unit tests passed.
+- All 98 previous tests passed.
+
+### Manual Testing
+
+| Scenario | Result |
+|---|---|
+| View academic records | Passed |
+| Add completed course | Passed |
+| Record persistence after refresh | Passed |
+| Duplicate attempt prevention | Passed |
+| Edit academic record | Passed |
+| Failed course credit calculation | Passed |
+| Repeated course credit calculation | Passed |
+| Cancel record deletion | Passed |
+| Confirm record deletion | Passed |
+| Automatic GPA recalculation | Passed |
+| Automatic credit progress recalculation | Passed |
+| Student ownership enforcement | Passed |
+| Unauthorized administrator access | Passed |
+| Unauthenticated access | Passed |
+| CSRF protection | Passed |
+
+### Final Regression Results
+
+| Component | Passed | Failed |
+|---|---:|---:|
+| Previous tests | 98 | 0 |
+| FR-08 unit tests | 122 | 0 |
+| FR-08 integration tests | 49 | 0 |
+| Total | 269 | 0 |
+
+Overall test pass rate: 100%.
+
+FR-08 contributed 171 new automated tests.
+
+### Database Isolation and Cleanup
+
+Automated integration tests use the isolated academic_planner_test database and the restricted planner_test_user account.
+
+The development database is academic_planner.
+
+Following testing, both databases were checked against the original academic record baseline.
+
+| Verification | Test Database | Development Database |
+|---|---:|---:|
+| Total academic records | 11 | 11 |
+| Student 1 academic records | 6 | 6 |
+| Student 1 earned credits | 18 | 18 |
+| Student 2 academic records | 5 | 5 |
+| Student 2 earned credits | 15 | 15 |
+
+An additional development record matching the manual testing scenario was identified and removed using a targeted database transaction.
+
+The final regression suite was executed again after cleanup, and all 269 tests passed.
+
+### Testing Limitations
+
+- Integration tests depend on the provided demonstration dataset and its expected student, course and academic term identifiers.
+- Tests should be executed sequentially using the isolated test database.
+- Academic grading and repeated-course policies are provisional demonstration policies.
+- Successful test results do not establish exhaustive code coverage, production scalability or compliance with official university academic policies.
+
+### Conclusion
+
+FR-08 has been implemented and verified through manual testing, automated unit testing and automated integration testing.
+
+All 269 automated tests passed successfully without regression.
