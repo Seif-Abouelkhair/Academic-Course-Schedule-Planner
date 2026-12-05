@@ -305,3 +305,27 @@ VALUES
     (9, 10),
     (9, 11),
     (9, 12);
+    -- =====================================================
+-- Additional Sample Data for Schema Refinement
+-- =====================================================
+
+-- Set all sample courses as active
+UPDATE Courses
+SET is_active = TRUE;
+
+-- Set sample section status and available seats
+UPDATE Sections
+SET
+    is_active = TRUE,
+    available_seats = FLOOR(capacity * 0.6);
+
+-- Set preferred semester plans
+UPDATE SemesterPlans
+SET is_preferred = CASE
+    WHEN plan_name = 'Fall 2026 - Main Plan' THEN TRUE
+    ELSE FALSE
+END;
+
+-- Set demonstration prerequisite minimum grades
+UPDATE Prerequisites
+SET minimum_grade = 'D';
