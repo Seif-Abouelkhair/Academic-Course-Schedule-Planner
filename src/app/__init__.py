@@ -1,6 +1,6 @@
 import os
 
-from flask import Flask
+from flask import Flask, render_template, request
 from dotenv import load_dotenv
 from flask_wtf.csrf import CSRFProtect
 
@@ -44,5 +44,26 @@ def create_app():
 
     app.register_blueprint(home_bp)
     app.register_blueprint(auth_bp)
+
+    # FR-03: Access Denied error handler
+    @app.errorhandler(403)
+    def forbidden(error):
+        return render_template("errors/403.html"), 403
+
+    # FR-03: Prevent caching of dynamic application responses
+    @app.after_request
+    def prevent_sensitive_page_caching(response):
+
+        if request.endpoint != "static":
+
+            response.headers["Cache-Control"] = (
+                "no-store, no-cache, must-revalidate, "
+                "private, max-age=0"
+            )
+
+            response.headers["Pragma"] = "no-cache"
+            response.headers["Expires"] = "0"
+
+        return response
 
     return app

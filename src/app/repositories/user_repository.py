@@ -21,6 +21,36 @@ class UserRepository(BaseRepository):
 
         return self.fetch_one(query, (email,))
 
+    # FR-03: Retrieve authenticated student identity
+    def find_student_by_user_id(self, user_id):
+        query = """
+            SELECT
+                s.student_id,
+                s.user_id,
+                s.program_id,
+                s.student_number
+            FROM Students AS s
+            INNER JOIN Users AS u
+                ON s.user_id = u.user_id
+            WHERE s.user_id = %s
+                AND u.role = 'student'
+        """
+
+        return self.fetch_one(query, (user_id,))
+
+    # FR-03: Retrieve authenticated administrator identity
+    def find_admin_by_user_id(self, user_id):
+        query = """
+            SELECT a.*
+            FROM Administrators AS a
+            INNER JOIN Users AS u
+                ON a.user_id = u.user_id
+            WHERE a.user_id = %s
+                AND u.role = 'admin'
+        """
+
+        return self.fetch_one(query, (user_id,))
+
     def email_exists(self, email):
         return self.find_by_email(email) is not None
 

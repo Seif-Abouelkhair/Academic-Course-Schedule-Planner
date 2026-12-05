@@ -210,3 +210,59 @@ main {
         width: 100%;
     }
 }
+/* FR-03: Access Denied Error Page */
+
+.error-page {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 50px 20px;
+}
+
+.error-card {
+    background-color: #ffffff;
+    width: 100%;
+    max-width: 650px;
+    padding: 40px;
+    border-radius: 12px;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+    text-align: center;
+    box-sizing: border-box;
+}
+
+.error-code {
+    font-size: 80px;
+    font-weight: bold;
+    color: #b91c1c;
+    margin-bottom: 10px;
+}
+
+.error-card h2 {
+    color: #193659;
+    font-size: 30px;
+    margin-bottom: 20px;
+}
+
+.error-card p {
+    color: #555555;
+    line-height: 1.7;
+    margin-bottom: 15px;
+}
+
+.error-card .home-actions {
+    margin-top: 30px;
+}
+
+@media (max-width: 600px) {
+    .error-card {
+        padding: 25px;
+    }
+
+    .error-code {
+        font-size: 60px;
+    }
+
+    .error-card h2 {
+        font-size: 25px;
+    }
+}
