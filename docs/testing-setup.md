@@ -141,3 +141,76 @@ Execution time: 1.31 seconds.
 - Integration tests require a configured MySQL test
   database.
 - Test execution time may vary across computers.
+## FR-02: Login and Logout Testing
+
+### Implemented Functionality
+
+- Student and administrator authentication.
+- Secure password hash verification.
+- Generic error messages for invalid credentials.
+- Authenticated session creation.
+- Role-specific dashboard redirection.
+- Protected dashboard routes.
+- POST-based logout with CSRF protection.
+- Session clearing after logout.
+- Authentication-aware home page navigation.
+- CSRF token regeneration after successful login.
+
+### Automated Test Files
+
+| Test File | Tests | Passed | Failed |
+|---|---:|---:|---:|
+| test_database.py | 2 | 2 | 0 |
+| test_home.py | 2 | 2 | 0 |
+| test_registration.py | 11 | 11 | 0 |
+| test_registration_integration.py | 5 | 5 | 0 |
+| test_user_repository.py | 2 | 2 | 0 |
+| test_login.py | 12 | 12 | 0 |
+| test_login_integration.py | 23 | 23 | 0 |
+| **Total** | **57** | **57** | **0** |
+
+### Test Execution Results
+
+- Test date: December 5, 2026.
+- Python version: 3.14.2.
+- pytest version: 9.2.0.
+- pytest-flask version: 1.3.0.
+- Operating system: Windows.
+- Execution time: 4.54 seconds.
+- Pass rate: 100%.
+- Test database: academic_planner_test.
+- Implementation commit: a52b867.
+
+### Manual Browser Testing
+
+| Test Scenario | Result |
+|---|---|
+| Student login | Passed |
+| Student dashboard redirection | Passed |
+| Student logout | Passed |
+| Administrator login | Passed |
+| Administrator dashboard redirection | Passed |
+| Administrator logout | Passed |
+| Protected dashboard access after logout | Passed |
+| Invalid credentials rejection | Passed |
+| Registration page regression check | Passed |
+
+### Issue Identified and Resolved
+
+During integration testing, four logout-related tests initially failed because the CSRF session token was missing after successful authentication.
+
+The authentication controller was updated to remove cached CSRF token information and generate a fresh token after clearing the previous session.
+
+Following the correction, all 57 automated tests passed. CSRF protection remained enabled.
+
+### Current Limitations
+
+- Login rate limiting is not implemented.
+- Production HTTPS configuration is not implemented.
+- Server-side session revocation is not implemented.
+- The student and administrator dashboards currently provide initial role-specific landing pages.
+- Additional role-based access control verification will be completed under FR-03.
+
+### Conclusion
+
+FR-02 has been implemented and verified for the current Phase 4 development scope. All existing FR-01 and foundation tests continue to pass without regression.
