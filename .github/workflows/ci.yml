@@ -32,10 +32,10 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v6
         with:
           python-version: "3.14"
 
@@ -44,17 +44,20 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt
 
-      - name: Install MySQL client
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y mysql-client
-
       - name: Initialize test database
         env:
           MYSQL_PWD: root
         run: |
-          sed 's/academic_planner/academic_planner_test/g' database/schema.sql | mysql -h 127.0.0.1 -u root
-          sed 's/academic_planner/academic_planner_test/g' database/seed.sql | mysql -h 127.0.0.1 -u root
+          MYSQL_CONTAINER=$(docker ps --filter "ancestor=mysql:8.4" --format "{{.ID}}" | head -n 1)
+
+          if [ -z "$MYSQL_CONTAINER" ]; then
+            echo "MySQL service container was not found."
+            exit 1
+          fi
+
+          sed 's/academic_planner/academic_planner_test/g' database/schema.sql | docker exec -i "$MYSQL_CONTAINER" mysql -uroot -proot
+
+          sed 's/academic_planner/academic_planner_test/g' database/seed.sql | docker exec -i "$MYSQL_CONTAINER" mysql -uroot -proot
 
       - name: Configure test environment
         run: |
