@@ -2,18 +2,18 @@
 
 - **Project:** Academic Course & Schedule Planner
 - **Course:** CSAI 203 — Introduction to Software Engineering, Fall 2026
-- **Team member:** Mohab Mohamed
+- **Team member:** Mohab Mohamed (repository README); Git commit author: Mohab Hussien
 - **Student ID:** 202401064
 - **Assigned requirements:** FR-16, FR-17, FR-18, FR-19, FR-20
 - **GitHub account reported by the contributor:** `s-mohabhussien-prog`
 - **Verification date:** 18 December 2026
-- **Status:** Draft pending verification of the final branch, final regression results, commit identity and CI.
+- **Status:** Code verification complete at commit `d009265b729ca9ecc4e0f0b7f62b56f32acb0f43`; 644 regression tests passed, database isolation and concurrency tests passed, and both CI checks passed. Documentation-only commit and its CI are the final delivery steps.
 
 ## 1. Scope and verification method
 
 The audit compares the original requirements in `docs/SRS.docx` (FR-16–FR-20 and relevant use cases, including UC-36–UC-38), `docs/SDD.pdf`, `docs/Phase_4_Implementation_Report.docx`, the repository README, academic-record, authorization and testing guides, and the actual source and tests. The project's documented architecture is a Flask MVC application using repository and service layers, MySQL 8.4, and HTML/Jinja templates. Python 3.14 and the project's pinned dependencies are retained.
 
-The Phase 4 report recorded 426 passing tests and identified GPA/progress as supporting functionality rather than fully counted requirements. The Phase 5 integrated baseline supplied by the team recorded 518 passing tests. The audited implementation builds on commit `45e474a6656068f1cd0f2850c393da237bf61560` (including Seif's finalization and Eyad's contribution). Both teammates' existing modules remain intact; integration changes to student academic displays and the existing dashboard use the shared GPA/credit policy.
+The Phase 4 report recorded 426 passing tests and identified GPA/progress as supporting functionality rather than fully counted requirements. The Phase 5 integrated baseline supplied by the team recorded 518 passing tests. The audited implementation builds on commit `45e474a6656068f1cd0f2850c393da237bf61560` (including Seif's finalization and Eyad's contribution). The contributor's fresh fetch before the correction confirmed that this SHA was the latest remote main and that the original feature branch was 0 commits behind and 3 ahead. The concurrency-fix commit was subsequently added to that same feature branch. Both teammates' existing modules remain intact; integration changes to student academic displays and the existing dashboard use the shared GPA/credit policy.
 
 Verification included source review, navigation and route review, validation and transaction review, inspection of test assertions, execution of database-independent tests, and review of the contributor's terminal and GitHub CI output. No existing tests were removed or weakened.
 
@@ -21,11 +21,11 @@ Verification included source review, navigation and route review, validation and
 
 | ID | Requirement | Verified behavior | Verification status |
 |---|---|---|---|
-| FR-16 | Calculate semester GPA | The selected academic term is validated. Decimal-based credit-weighted GPA excludes unsupported/missing or explicitly excluded grades, lists excluded attempts and reasons, and safely returns no GPA when included credits are zero. The active grading scale and policies are displayed. | Implemented; tested on original delivery; final correction regression pending. |
-| FR-17 | Calculate cumulative GPA and track academic progress | Configured repeat policies (all, latest eligible or best eligible attempt), grade-inclusion flags, earned-credit rules, unique passed courses, remaining credits and unmet/unverified prerequisites are used. Latest attempts are ordered by term dates. Results are recomputed from student records. | Implemented; original tests and CI passed; final correction regression pending. |
-| FR-18 | Manage course catalog | Administrator can list, create, edit, deactivate/reactivate and delete unreferenced courses. Required fields, positive integer credits, duplicate codes and references are checked. Historical credit hours cannot be modified while academic records reference a course. | Implemented; test coverage includes validation, referential protection, RBAC and CSRF. Final correction protects concurrent credit-hour edits. |
-| FR-19 | Manage offerings, sections and capacity | Administrator creates and updates course-term sections, identifier, instructor, multiple meeting times, location/delivery mode, active status, capacity and stored available seats. Non-negative integer and availability constraints are checked. Capacity cannot fall below previously reported unavailable seats. Saved-plan references prevent section reassignment. | Implemented; original tests and CI passed. |
-| FR-20 | Manage prerequisites, grading rules and administrative reports | Create, update, deactivate/reactivate prerequisites; reject self-dependencies and direct/indirect cycles; validate minimum grade and grade scale entries. Grade scales can be created, edited and activated, with audit history of academic rule changes. Course/section capacity and planning demand reports support term filters, distinct plan counts and empty states. | Implemented; original tests and CI passed. |
+| FR-16 | Calculate semester GPA | The selected academic term is validated. Decimal-based credit-weighted GPA excludes unsupported/missing or explicitly excluded grades, lists excluded attempts and reasons, and safely returns no GPA when included credits are zero. The active grading scale and policies are displayed. | Implemented; final corrected code passed full regression and CI. |
+| FR-17 | Calculate cumulative GPA and track academic progress | Configured repeat policies (all, latest eligible or best eligible attempt), grade-inclusion flags, earned-credit rules, unique passed courses, remaining credits and unmet/unverified prerequisites are used. Latest attempts are ordered by term dates. Results are recomputed from student records. | Implemented; final corrected code passed full regression and CI. |
+| FR-18 | Manage course catalog | Administrator can list, create, edit, deactivate/reactivate and delete unreferenced courses. Required fields, positive integer credits, duplicate codes and references are checked. Historical credit hours cannot be modified while academic records reference a course. | Implemented; test coverage includes validation, referential protection, RBAC and CSRF. The concurrent credit-hour edit edge case was corrected and the real-MySQL lock test passed. |
+| FR-19 | Manage offerings, sections and capacity | Administrator creates and updates course-term sections, identifier, instructor, multiple meeting times, location/delivery mode, active status, capacity and stored available seats. Non-negative integer and availability constraints are checked. Capacity cannot fall below previously reported unavailable seats. Saved-plan references prevent section reassignment. | Implemented; final corrected code passed full regression and CI. |
+| FR-20 | Manage prerequisites, grading rules and administrative reports | Create, update, deactivate/reactivate prerequisites; reject self-dependencies and direct/indirect cycles; validate minimum grade and grade scale entries. Grade scales can be created, edited and activated, with audit history of academic rule changes. Course/section capacity and planning demand reports support term filters, distinct plan counts and empty states. | Implemented; final corrected code passed full regression and CI. |
 
 ## 3. Implementation traceability
 
@@ -71,7 +71,7 @@ Security/regression coverage includes `tests/test_rbac.py`, `tests/test_rbac_int
 | No administrator course CRUD with deletion safeguards. | Added validated course administration and reference checks, including protection of historical credits. |
 | No administrator offering/section and capacity management. | Added validated course-term section administration, schedule/location/delivery settings, capacity controls and student catalog integration. |
 | No administrator prerequisite/grading configuration and audit/report workflow. | Added prerequisite cycle checks, grading rule configuration, transactional audit history and two read-only report categories. |
-| Final audit identified a race between record validation and an administrator changing course credit hours before the record is saved. | Shared-lock the grading policy first and then the course row, retaining the lock through record creation/update commit. Added three unit/repository regression cases and one real-MySQL two-connection NOWAIT lock test. No schema change is needed for this correction. |
+| Final audit identified a race between record validation and an administrator changing course credit hours before the record is saved. | Commit `d009265b729ca9ecc4e0f0b7f62b56f32acb0f43` shared-locks the grading policy first and then the course row, retaining the lock through record creation/update commit. It adds three unit/repository regression cases and one real-MySQL two-connection NOWAIT lock test. All four tests passed within the 644-test regression suite. No schema change is needed. |
 | Earlier terminal verification showed the Stage 5 patch was initially omitted (623 tests instead of 640). | Applied the missing patch and reran the canonical test directory; the contributor subsequently reported 640 passed. |
 
 ## 6. Test results and evidence
@@ -83,12 +83,13 @@ Security/regression coverage includes `tests/test_rbac.py`, `tests/test_rbac_int
 | Original assigned contribution — Windows `python -m pytest .\tests -q` | 640 | 0 | 0 reported | Contributor's terminal output: 83.00 s |
 | Original contribution GitHub CI | 2 checks | 0 checks | 0 checks | Contributor's `gh pr checks --watch` output: both successful, no pending checks |
 | Final audit — database-independent tests | 434 | 0 | 0 | Directly executed in isolated Python 3.14 environment: 425 passed plus 9 prerequisite unit cases (15 unrelated cases deselected from mixed module) |
-| Final audit — full test collection | — | — | — | 644 test cases collected after the four additional regression cases; collection is not a pass result |
-| Final audit — MySQL connectivity probe | 0 | 1 environment failure | 0 | Connection refused on isolated test server; database integration verification requires Windows or GitHub CI |
-| Final verification branch — complete regression | PENDING | PENDING | PENDING | Replace with actual full pytest output after applying final correction. |
-| Final verification branch — GitHub Actions | PENDING | PENDING | PENDING | Run checks on the final PR/commit, not the previous delivery. |
+| Final audit — full test collection | — | — | — | 644 test cases collected after the four additional regression cases |
+| Isolated assistant environment — MySQL connectivity probe | 0 | 1 environment failure | 0 | Local server unavailable; real MySQL verification subsequently succeeded on the contributor's Windows project and GitHub CI. This infrastructure failure is not a regression result. |
+| Corrected code — database isolation and academic-policy integration | 6 | 0 | 0 | Contributor ran `python -m pytest .\tests\test_database.py .\tests\test_academic_policy_integration.py -q`: 6 passed in 1.65 s. |
+| Corrected code — complete project regression | 644 | 0 | 0 | Contributor ran `python -m pytest .\tests -q`: 644 passed in 81.52 s. All tests in the canonical test directory executed. |
+| Corrected code — GitHub Actions | 2 checks | 0 checks | 0 checks | Contributor's `gh pr checks 11 --watch` output: all checks successful, no pending/cancelled/skipped checks; durations 1m45s and 2m3s. |
 
-The first delivered contribution added 122 tests (100 database-independent and 22 MySQL/integration cases). The final audit adds four further cases, producing 644 collected tests relative to the audited 518-test baseline. Execute `python -m pytest -q` from the actual repository root with the isolated `academic_planner_test` database and no duplicate nested project. The final passing count must come from the actual run; this document does not assume that the expected count passes.
+The first delivered contribution added 122 tests (100 database-independent and 22 MySQL/integration cases). The correction adds another four (three database-independent and one MySQL integration case), totaling 126 additional tests relative to the audited 518-test baseline. All 644 tests passed on the contributor's Windows project. The canonical `tests` directory was explicitly selected to avoid collecting a backup nested project. The CI workflow also executes the full `python -m pytest -q` suite and Docker build against a fresh MySQL 8.4 database.
 
 ## 7. Deployment and usage verification
 
@@ -104,24 +105,32 @@ The first delivered contribution added 122 tests (100 database-independent and 2
 - Availability is administrator-maintained data, not live enrollment. Unknown seats remain unknown. Planning reports count saved plans and distinct students, not registrations.
 - Prerequisite summary covers active program-linked courses that have not already been passed; unavailable or incomplete academic information is reported as requiring confirmation.
 - No new term-management subsystem or enrollment service is introduced; offerings are course-term sections under existing architecture. Existing authentication, semester planning and graduation features remain owned by the relevant team members.
-- Explicit cross-connection credit-hour locking is covered by the new test but still requires a real MySQL execution. Full concurrent load/stress testing and a comprehensive security penetration test are outside the demonstrated test coverage.
-- The isolated assistant environment could inspect the local integrated snapshot, but remote Git fetching failed certificate verification and its MySQL service could not start. The contributor's terminal must establish the latest remote main SHA, final commit identity, full regression and final CI.
+- The known academic-record/course-credit concurrency race has been corrected. The regression verifies that another connection cannot acquire an exclusive lock on the course while the record-validation transaction holds a shared lock. Full concurrent load/stress testing, all possible transaction interleavings, and a comprehensive security penetration test are outside the demonstrated test coverage.
+- The isolated assistant environment inspected the integrated snapshot and ran database-independent tests, but remote Git fetch failed certificate verification and its local MySQL service could not start. The contributor's Git, Windows MySQL regression and GitHub CLI output established the integrated baseline, correction commit, 644 passing tests, database isolation and successful CI. Evidence is attributed to the contributor's output rather than inferred from test collection.
 
 ## 9. GitHub contribution and final delivery
 
 | Item | Value |
 |---|---|
 | Repository | https://github.com/Seif-Abouelkhair/Academic-Course-Schedule-Planner |
-| Original contribution branch | https://github.com/Seif-Abouelkhair/Academic-Course-Schedule-Planner/tree/feature/mohab-academic-admin |
-| Original pull request | https://github.com/Seif-Abouelkhair/Academic-Course-Schedule-Planner/pull/11 |
+| Contribution branch | https://github.com/Seif-Abouelkhair/Academic-Course-Schedule-Planner/tree/feature/mohab-academic-admin |
+| Pull request | https://github.com/Seif-Abouelkhair/Academic-Course-Schedule-Planner/pull/11 |
 | Original CI status | 2 successful, 0 failing, 0 pending (terminal evidence) |
 | Audited integration baseline | `45e474a6656068f1cd0f2850c393da237bf61560` |
-| Latest remote main verified SHA | PENDING |
-| Final verification branch | PENDING |
-| Final implementation commit SHA and author | PENDING |
-| Final documentation commit SHA | Provide via `git rev-parse HEAD` after committing this report. A report cannot contain its own commit hash. |
-| Final pull request and CI | PENDING |
+| Last verified remote main SHA before correction | `45e474a6656068f1cd0f2850c393da237bf61560` (fresh fetch, 0 behind; contributor's terminal) |
+| Submitted contribution branch | `feature/mohab-academic-admin` (same existing branch; no work committed directly to main) |
+| Original implementation commit SHA and author | `c2a514c945afcf5c24968c59cdd432871de7f7d1` — Mohab Hussien <s-mohab.hussien@zewailcity.edu.eg> |
+| Final verified code commit SHA | `d009265b729ca9ecc4e0f0b7f62b56f32acb0f43` — Prevent concurrent course credit changes during academic record saves |
+| Documentation | `docs/mohab-requirements-verification.md`. The report identifies the verified code commit, not its own subsequent documentation commit (a file cannot contain its own commit SHA). The final documentation HEAD and final PR CI should be supplied separately after pushing. |
+| Pull request CI (corrected code) | PR #11: 2 successful, 0 failing, 0 pending checks; contributor's terminal output. Do not merge without Seif's review. |
+
+Additional contributor commits (full SHAs, terminal verification):
+
+- `63da1afffff968bde270b01f60ee8f68318e3e5b` — Implement FR-19 section and capacity management.
+- `5f257c352acc2733fe8b2dbdb493adcefedc7937` — Add academic administration schema and migration.
+
+The original three commits display Mohab Hussien as author; the README lists the team member as Mohab Mohamed. This documented name variation should be checked against the university's records before the TA's evaluation; no commit-history rewriting was performed.
 
 ## 10. Conclusion
 
-The original contribution implements the five assigned requirements and previously achieved 640 passing tests with both GitHub CI checks successful. The final source audit found and addressed one transaction-integrity edge case; its database-independent regression tests pass. Until the contributor applies the correction on a synchronized feature branch, runs the complete suite, commits with the correct author identity, pushes, and confirms final CI, the new verification delivery is **not yet fully verified**. Team review and any merge must be performed or authorized by Seif.
+The assigned functional scope of FR-16 through FR-20 is implemented and verified against the SRS. The outstanding course-credit concurrency issue has been fixed in the feature branch and verified by the additional regression tests. The contributor's latest complete regression result is **644 passed, 0 failed, 0 skipped**, with database isolation and academic-policy integration tests passing and both GitHub Actions checks successful for the corrected code. No unresolved SRS feature gap was identified within the assigned scope; the stated academic-policy, enrollment-data and exhaustive-concurrency-testing limitations remain. The documentation commit and its CI confirmation complete the delivery; team review and any merge must be performed or authorized by Seif.
