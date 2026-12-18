@@ -329,3 +329,37 @@ END;
 -- Set demonstration prerequisite minimum grades
 UPDATE Prerequisites
 SET minimum_grade = 'D';
+
+-- FR-15: Treat the sample plans as saved with the current details
+UPDATE PlannedSections AS ps
+INNER JOIN Sections AS s
+    ON ps.section_id = s.section_id
+SET
+    ps.reviewed_at = CURRENT_TIMESTAMP,
+    ps.reviewed_capacity = s.capacity,
+    ps.reviewed_available_seats = s.available_seats,
+    ps.reviewed_meetings = (
+        SELECT COALESCE(
+            GROUP_CONCAT(
+                CONCAT(
+                    m.day_of_week, ' ',
+                    TIME_FORMAT(m.start_time, '%H:%i'), '-',
+                    TIME_FORMAT(m.end_time, '%H:%i'),
+                    IF(
+                        COALESCE(m.location, '') = '',
+                        '',
+                        CONCAT(' (', m.location, ')')
+                    )
+                )
+                ORDER BY
+                    m.day_of_week + 0,
+                    m.start_time,
+                    m.end_time,
+                    m.location
+                SEPARATOR '; '
+            ),
+            ''
+        )
+        FROM MeetingTimes AS m
+        WHERE m.section_id = s.section_id
+    );

@@ -1,3 +1,4 @@
+{% from 'student/partials/alternative_sections.html' import alternative_panel with context %}
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -48,6 +49,20 @@
 
             <div class="planner-heading-actions">
 
+                <!-- FR-15: Save the plan -->
+                <form method="POST"
+                      action="{{ url_for('semester_plans.save_plan', plan_id=plan.plan_id) }}">
+
+                    <input type="hidden"
+                           name="csrf_token"
+                           value="{{ csrf_token() }}">
+
+                    <button type="submit"
+                            class="academic-button primary">
+                        Save Plan
+                    </button>
+                </form>
+
                 {% if not plan.is_preferred %}
                     <form method="POST"
                           action="{{ url_for('semester_plans.set_preferred', plan_id=plan.plan_id) }}">
@@ -89,6 +104,17 @@
             This is a planning draft. Adding a section here is not
             official university registration.
         </div>
+
+        <!-- FR-14: Alternatives to a section that was just refused -->
+        {% if requested_alternatives %}
+            <section class="academic-panel planner-alternatives-panel">
+                <h3>Suggested Alternatives</h3>
+                {{ alternative_panel(requested_alternatives, plan, requested=true) }}
+            </section>
+        {% endif %}
+
+        <!-- FR-15: Saved selections that need a review -->
+        {% include 'student/partials/plan_review_notice.html' %}
 
         <!-- Summary -->
         <section class="academic-stat-grid">
@@ -187,6 +213,16 @@
             </div>
         {% endif %}
 
+        <!-- FR-14: Alternatives to saved sections with a problem -->
+        {% if alternatives %}
+            <section class="academic-panel planner-alternatives-panel">
+                <h3>Alternative Sections</h3>
+                {% for suggestion in alternatives %}
+                    {{ alternative_panel(suggestion, plan) }}
+                {% endfor %}
+            </section>
+        {% endif %}
+
         <!-- FR-11: Planned sections -->
         <section class="academic-panel">
 
@@ -258,9 +294,15 @@
                                         {% if not section.is_active or not section.course_is_active %}
                                             <span class="planner-badge inactive">Inactive</span>
                                         {% endif %}
+                                        {% if section.is_full %}
+                                            <span class="planner-badge conflict">Full</span>
+                                        {% endif %}
+                                        {% if section.section_id in review.flagged_section_ids %}
+                                            <span class="planner-badge review">Review</span>
+                                        {% endif %}
                                         {% if section.section_id not in analysis.conflicting_section_ids
-                                              and section.has_verified_meetings
-                                              and section.is_active %}
+                                              and section.section_id not in review.flagged_section_ids
+                                              and section.has_verified_meetings %}
                                             <span class="planner-badge ok">OK</span>
                                         {% endif %}
                                     </td>
@@ -292,7 +334,11 @@
                                                                 {% for meeting in option.meetings %}
                                                                     | {{ meeting.day_of_week[:3] if meeting.day_of_week else '?' }} {{ meeting.start_label }}-{{ meeting.end_label }}
                                                                 {% endfor %}
-                                                                {% if option.is_full %}(Full){% endif %}
+                                                                {% set note = replacement_notes[section.section_id][option.section_id] %}
+                                                                {% if option.is_full %}(Full)
+                                                                {% elif note == 'conflict' %}(Conflicts)
+                                                                {% elif note == 'unverified' %}(Unverified)
+                                                                {% elif note == 'unavailable' %}(Unavailable){% endif %}
                                                             </option>
                                                         {% endfor %}
                                                     </select>

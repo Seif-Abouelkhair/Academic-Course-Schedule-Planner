@@ -16,6 +16,9 @@
     <link rel="stylesheet"
           href="{{ url_for('static', filename='css/academic_records.css') }}">
 
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/dashboard.css') }}">
+
 </head>
 
 <body>
@@ -71,6 +74,204 @@
                 </button>
 
             </form>
+
+        </div>
+
+        {% set progress = dashboard.progress %}
+        {% set latest = dashboard.latest_semester %}
+        {% set graduation = dashboard.graduation %}
+        {% set current = dashboard.current_plan %}
+
+        <!-- FR-21: Headline figures -->
+        <section class="academic-stat-grid" aria-label="Academic summary">
+
+            <div class="academic-stat-card">
+                <span>Semester GPA</span>
+                <strong>
+                    {{ "%.2f"|format(latest.gpa)
+                       if latest and latest.gpa is not none else "N/A" }}
+                </strong>
+                <small>
+                    {% if not latest %}
+                        No graded semester recorded yet
+                    {% elif latest.gpa is none %}
+                        {{ latest.term_name }}: cannot be calculated yet
+                    {% else %}
+                        {{ latest.term_name }}, latest recorded
+                    {% endif %}
+                </small>
+            </div>
+
+            <div class="academic-stat-card">
+                <span>Cumulative GPA</span>
+                <strong>
+                    {{ "%.2f"|format(dashboard.cumulative_gpa.gpa)
+                       if dashboard.cumulative_gpa.gpa is not none
+                       else "N/A" }}
+                </strong>
+                <small>
+                    {% if dashboard.cumulative_gpa.error %}
+                        {{ dashboard.cumulative_gpa.error }}
+                    {% elif dashboard.cumulative_gpa.gpa is none %}
+                        No graded courses recorded yet
+                    {% else %}
+                        Estimated, {{ dashboard.cumulative_gpa.scale_name }}
+                    {% endif %}
+                </small>
+            </div>
+
+            <div class="academic-stat-card">
+                <span>Completed Courses</span>
+                <strong>{{ progress.completed_courses|default("N/A") }}</strong>
+                <small>Unique passed courses</small>
+            </div>
+
+            <div class="academic-stat-card">
+                <span>Remaining Credits</span>
+                <strong>
+                    {{ progress.remaining_credit_hours
+                       if progress.remaining_credit_hours is defined
+                          and progress.remaining_credit_hours is not none
+                       else "N/A" }}
+                </strong>
+                <small>
+                    {{ progress.earned_credit_hours|default("N/A") }}
+                    credit hours completed
+                </small>
+            </div>
+
+        </section>
+
+        {% if progress.unverified_attempts or dashboard.cumulative_gpa.excluded_courses %}
+            <div class="academic-alert dashboard-warning">
+                Some academic records have missing or unsupported
+                information and were not counted.
+            </div>
+        {% endif %}
+
+        <!-- FR-21: Charts and progress indicators -->
+        <div class="dashboard-columns">
+
+            <div class="dashboard-column">
+
+                <section class="academic-panel">
+                    <h3>Completed and Remaining Credits</h3>
+                    {% include 'student/partials/credit_progress_chart.html' %}
+                </section>
+
+                <section class="academic-panel">
+                    <h3>Semester GPA Trend</h3>
+                    {% include 'student/partials/gpa_trend_chart.html' %}
+                </section>
+
+            </div>
+
+            <div class="dashboard-column">
+
+                <section class="academic-panel">
+
+                    <h3>Current Semester Plan</h3>
+
+                    {% if current %}
+
+                        <ul class="dashboard-plan-facts">
+                            <li>
+                                <strong>{{ current.plan.plan_name }}</strong>
+                                ({{ current.plan.term_name }})
+                            </li>
+                            <li>
+                                {{ current.section_count }} sections,
+                                {{ current.total_credit_hours }} credit hours
+                            </li>
+                            <li>
+                                Schedule:
+                                {% if current.status == 'conflict_free' %}
+                                    conflict-free
+                                {% elif current.status == 'conflicts' %}
+                                    {{ current.conflict_count }} conflict(s)
+                                {% elif current.status == 'unverified' %}
+                                    unverified meeting times
+                                {% else %}
+                                    no sections yet
+                                {% endif %}
+                            </li>
+                            {% if current.review_count %}
+                                <li>
+                                    <strong>
+                                        {{ current.review_count }}
+                                        section(s) need your review
+                                    </strong>
+                                </li>
+                            {% endif %}
+                        </ul>
+
+                        <a class="academic-button primary"
+                           href="{{ url_for('semester_plans.plan_details', plan_id=current.plan.plan_id) }}">
+                            Open Plan
+                        </a>
+
+                    {% else %}
+
+                        <p>You have no plan for a current or upcoming term.</p>
+
+                        <a class="academic-button primary"
+                           href="{{ url_for('semester_plans.create_plan') }}">
+                            Create Semester Plan
+                        </a>
+
+                    {% endif %}
+
+                </section>
+
+                <section class="academic-panel">
+
+                    <h3>Graduation Progress</h3>
+
+                    {% if graduation.error %}
+
+                        <p>{{ graduation.error }}</p>
+
+                    {% else %}
+
+                        {% for requirement in graduation.requirements %}
+
+                            <div class="requirement-summary">
+
+                                <div class="progress-information">
+                                    <span>{{ requirement.requirement_name }}</span>
+                                    <strong>
+                                        {{ requirement.earned_credit_hours }} /
+                                        {{ requirement.required_credit_hours }}
+                                        credits
+                                    </strong>
+                                </div>
+
+                                <progress class="academic-progress-bar"
+                                          value="{{ requirement.progress_percentage }}"
+                                          max="100"
+                                          aria-label="{{ requirement.requirement_name }} progress">
+                                </progress>
+
+                            </div>
+
+                        {% else %}
+
+                            <p>No degree requirements are configured for your program.</p>
+
+                        {% endfor %}
+
+                    {% endif %}
+
+                    <p class="academic-muted">{{ graduation.disclaimer }}</p>
+
+                    <a class="academic-button secondary"
+                       href="{{ url_for('academic_progress.graduation_progress') }}">
+                        View Graduation Progress
+                    </a>
+
+                </section>
+
+            </div>
 
         </div>
 

@@ -10,6 +10,8 @@ from .course_repository import CourseRepository
 from .semester_plan_repository import SemesterPlanRepository
 from .section_repository import SectionRepository
 
+from .degree_requirement_repository import DegreeRequirementRepository
+
 
 class RepositoryFactory:
 
@@ -35,3 +37,7 @@ class RepositoryFactory:
     @staticmethod
     def create_section_repository():
         return SectionRepository()
+
+    @staticmethod
+    def create_degree_requirement_repository():
+        return DegreeRequirementRepository()

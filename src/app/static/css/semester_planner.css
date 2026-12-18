@@ -54,6 +54,41 @@
     color: #166534;
 }
 
+.planner-badge.review {
+    background: #ffedd5;
+    color: #9a3412;
+}
+
+/* FR-15: Review notice and FR-14: alternative sections */
+
+.planner-review-panel {
+    border-color: #fdba74;
+    background: #fffaf5;
+}
+
+.planner-alternative + .planner-alternative {
+    margin-top: 25px;
+    padding-top: 20px;
+    border-top: 1px solid #e2e8f0;
+}
+
+.planner-alternative h4 {
+    margin: 0 0 10px;
+    color: #1e3a5f;
+    font-size: 16px;
+}
+
+.planner-alternative h4 small {
+    display: block;
+    margin-top: 4px;
+    color: #64748b;
+    font-weight: normal;
+}
+
+.planner-alternative-message {
+    font-weight: 600;
+}
+
 /* Schedule status */
 
 .planner-status.conflict_free {
@@ -140,30 +175,6 @@
 
 /* Weekly timetable */
 
-.planner-timetable {
-    display: grid;
-    grid-template-columns: repeat(var(--planner-day-count, 5), minmax(150px, 1fr));
-    gap: 12px;
-    margin: 25px 0;
-    overflow-x: auto;
-}
-
-.planner-day {
-    background: #ffffff;
-    border: 1px solid #e2e8f0;
-    border-radius: 10px;
-    padding: 12px;
-    min-height: 160px;
-}
-
-.planner-day h3 {
-    margin: 0 0 12px;
-    padding-bottom: 8px;
-    border-bottom: 1px solid #e2e8f0;
-    font-size: 16px;
-    text-align: center;
-}
-
 .planner-session {
     display: flex;
     flex-direction: column;
@@ -207,10 +218,6 @@
 }
 
 @media (max-width: 900px) {
-
-    .planner-timetable {
-        grid-template-columns: 1fr;
-    }
 
     .planner-inline-form {
         flex-direction: column;

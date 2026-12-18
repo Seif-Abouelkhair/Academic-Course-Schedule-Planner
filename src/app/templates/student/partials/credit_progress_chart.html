@@ -1,0 +1,65 @@
+{# FR-21: Completed versus remaining credit hours #}
+{% set progress = dashboard.progress %}
+
+{% if progress.error %}
+
+    <p>{{ progress.error }}</p>
+
+{% elif progress.progress_percentage is none %}
+
+    <p>
+        <strong>{{ progress.earned_credit_hours }}</strong>
+        credit hours completed.
+    </p>
+
+    <p>{{ progress.warning }} Remaining credits cannot be calculated.</p>
+
+{% else %}
+
+    <div class="credit-chart">
+
+        <svg viewBox="0 0 120 120"
+             role="img"
+             aria-label="{{ progress.earned_credit_hours }} of {{ progress.required_credit_hours }} credit hours completed">
+
+            <circle class="credit-chart-track"
+                    cx="60" cy="60" r="50"></circle>
+
+            {% if progress.progress_percentage > 0 %}
+                <circle class="credit-chart-value"
+                        cx="60" cy="60" r="50"
+                        pathLength="100"
+                        stroke-dasharray="{{ progress.progress_percentage }} 100"
+                        transform="rotate(-90 60 60)"></circle>
+            {% endif %}
+
+            <text x="60" y="60" class="credit-chart-number">
+                {{ "%.1f"|format(progress.progress_percentage) }}%
+            </text>
+
+            <text x="60" y="76" class="credit-chart-caption">complete</text>
+
+        </svg>
+
+        <dl class="credit-chart-legend">
+
+            <div>
+                <dt><span class="credit-swatch completed"></span>Completed</dt>
+                <dd>{{ progress.earned_credit_hours }} credit hours</dd>
+            </div>
+
+            <div>
+                <dt><span class="credit-swatch remaining"></span>Remaining</dt>
+                <dd>{{ progress.remaining_credit_hours }} credit hours</dd>
+            </div>
+
+            <div>
+                <dt>Required</dt>
+                <dd>{{ progress.required_credit_hours }} credit hours</dd>
+            </div>
+
+        </dl>
+
+    </div>
+
+{% endif %}

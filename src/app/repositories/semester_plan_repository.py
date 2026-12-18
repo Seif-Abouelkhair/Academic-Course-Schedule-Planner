@@ -2,6 +2,37 @@ from .base_repository import BaseRepository
 from ..models.semester_plan import SemesterPlan
 
 
+# FR-15: One readable line describing a section's meeting times.
+# The same expression is stored and compared, so both always match.
+MEETING_SUMMARY = """
+    (
+        SELECT COALESCE(
+            GROUP_CONCAT(
+                CONCAT(
+                    m.day_of_week, ' ',
+                    TIME_FORMAT(m.start_time, '%H:%i'), '-',
+                    TIME_FORMAT(m.end_time, '%H:%i'),
+                    IF(
+                        COALESCE(m.location, '') = '',
+                        '',
+                        CONCAT(' (', m.location, ')')
+                    )
+                )
+                ORDER BY
+                    m.day_of_week + 0,
+                    m.start_time,
+                    m.end_time,
+                    m.location
+                SEPARATOR '; '
+            ),
+            ''
+        )
+        FROM MeetingTimes AS m
+        WHERE m.section_id = s.section_id
+    )
+"""
+
+
 class SemesterPlanRepository(BaseRepository):
 
     # ------------------------------------------------------------------
@@ -220,7 +251,7 @@ class SemesterPlanRepository(BaseRepository):
     # FR-10/FR-11: Sections selected in a plan owned by the student
     def get_planned_sections(self, plan_id, student_id):
 
-        query = """
+        query = f"""
             SELECT
                 s.section_id,
                 s.course_id,
@@ -234,7 +265,12 @@ class SemesterPlanRepository(BaseRepository):
                 c.course_title,
                 c.credit_hours,
                 c.is_active AS course_is_active,
-                ps.added_at
+                ps.added_at,
+                ps.reviewed_at,
+                ps.reviewed_capacity,
+                ps.reviewed_available_seats,
+                ps.reviewed_meetings,
+                {MEETING_SUMMARY} AS current_meetings
             FROM PlannedSections AS ps
             INNER JOIN SemesterPlans AS sp
                 ON ps.plan_id = sp.plan_id
@@ -264,6 +300,60 @@ class SemesterPlanRepository(BaseRepository):
             (plan_id, student_id)
         )
 
+    # FR-15: Remember the section details the student is saving
+    @staticmethod
+    def _record_review_baseline(
+        cursor,
+        plan_id,
+        student_id,
+        section_id=None
+    ):
+
+        query = f"""
+            UPDATE PlannedSections AS ps
+            INNER JOIN SemesterPlans AS sp
+                ON ps.plan_id = sp.plan_id
+            INNER JOIN Sections AS s
+                ON ps.section_id = s.section_id
+            SET
+                ps.reviewed_at = CURRENT_TIMESTAMP,
+                ps.reviewed_capacity = s.capacity,
+                ps.reviewed_available_seats = s.available_seats,
+                ps.reviewed_meetings = {MEETING_SUMMARY}
+            WHERE ps.plan_id = %s
+                AND sp.student_id = %s
+        """
+
+        params = [plan_id, student_id]
+
+        if section_id is not None:
+            query += " AND ps.section_id = %s"
+            params.append(section_id)
+
+        cursor.execute(query, tuple(params))
+
+    # FR-15: Save the plan and accept its current section details
+    def save_plan(self, plan_id, student_id):
+
+        db = self.db
+        cursor = db.cursor()
+
+        try:
+
+            self._record_review_baseline(cursor, plan_id, student_id)
+            self._touch_plan(cursor, plan_id, student_id)
+
+            db.commit()
+
+        except Exception:
+
+            db.rollback()
+            raise
+
+        finally:
+
+            cursor.close()
+
     # FR-10: Insert only when the plan belongs to the student
     def add_section(self, plan_id, student_id, section_id):
 
@@ -287,6 +377,12 @@ class SemesterPlanRepository(BaseRepository):
 
             if affected_rows:
                 self._touch_plan(cursor, plan_id, student_id)
+                self._record_review_baseline(
+                    cursor,
+                    plan_id,
+                    student_id,
+                    section_id
+                )
 
             db.commit()
 
@@ -387,6 +483,12 @@ class SemesterPlanRepository(BaseRepository):
                 return False
 
             self._touch_plan(cursor, plan_id, student_id)
+            self._record_review_baseline(
+                cursor,
+                plan_id,
+                student_id,
+                new_section_id
+            )
 
             db.commit()
 
