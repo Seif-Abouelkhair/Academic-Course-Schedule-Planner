@@ -14,7 +14,7 @@ Integrated baseline: f851bb1beaf941649a5be5bbece94fa3224266c0
 | Student profile | Expected corrected behavior confirmed | New endpoint /student/profile; acceptance tests in tests/test_final_acceptance.py. |
 | Temporary DB outage | Expected corrected behavior confirmed | Initial isolated outage returned 500; correction provides safe 503 and Retry-After. The real database was not stopped for this simulation. |
 | Chrome | Passed, team-reported | Version, viewport and individual task outcomes not supplied. |
-| Post-correction regression | Exact count not yet supplied in conversation | See actual docs/evidence/pytest-results.txt; do not substitute earlier baseline. |
+| Post-correction regression | Passed | 653 passed in 47.88 s; 0 failures and 0 skips reported. See docs/evidence/pytest-results.txt. |
 | Local performance | Passed for sampled scope | 200/200 requests within 3 seconds; p95 0.01954 seconds; timetable and conflict-analysis target met; see phase5-nfr-results.json. |
 
 ## Remaining acceptance records
@@ -48,8 +48,8 @@ Logout/login with the same saved data and separate recorded acceptance outcomes:
 
 ### Final delivery verification
 
-- Final code regression: see actual pytest-results.txt.
-- Final-delivery PR and merged-main CI: verify through GitHub Actions on corresponding revisions.
+- Final code regression: 653 passed in 47.88 s.
+- Delivery changes merged into main at 2a41cf308d448566efc5a9a7402661f4c77dc2e3. Verify latest-main CI through GitHub Actions.
 - Final ZIP: generate from the reviewed and verified main commit, not the working directory.
 
 No personal academic data, actual credentials, database dump or sensitive screenshots belong in the delivery.
