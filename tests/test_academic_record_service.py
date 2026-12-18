@@ -625,3 +625,26 @@ def test_get_academic_summary(service):
     service.gpa_service.calculate_all_semester_gpas.assert_called_once_with(1)
 
     service.progress_service.get_academic_progress.assert_called_once_with(1)
+
+@pytest.mark.parametrize("operation", ["add", "update"])
+def test_academic_record_write_locks_grading_policy_before_course(service, operation):
+    # Verify call ordering across both services, not just independent calls.
+    calls = Mock()
+    calls.attach_mock(service.gpa_service, "gpa")
+    calls.attach_mock(service.completed_course_repository, "records")
+    if operation == "add":
+        success, _ = service.add_completed_course(1, 4, 3, "A")
+        write = "create"
+    else:
+        success, _ = service.update_completed_course(1, 12, 4, 3, "A")
+        write = "update"
+
+    assert success
+    from unittest.mock import call
+    policy_lock = call.gpa.get_grading_scale(lock=True)
+    course_lock = call.records.find_course_by_id(4, lock=True)
+    assert calls.mock_calls.index(policy_lock) < calls.mock_calls.index(course_lock)
+    assert calls.mock_calls.index(course_lock) < next(
+        i for i, entry in enumerate(calls.mock_calls)
+        if entry[0] == f"records.{write}"
+    )

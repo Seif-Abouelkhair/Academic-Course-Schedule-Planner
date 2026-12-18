@@ -245,6 +245,12 @@ VALUES
     (1, 'C-', 1.70, 55.00, 59.99),
     (1, 'D',  1.00, 50.00, 54.99),
     (1, 'F',  0.00,  0.00, 49.99);
+
+-- Preserve the Phase 4 policy: F counts in GPA but earns no credit.
+UPDATE GradeScaleEntries
+SET earns_credit = FALSE
+WHERE scale_id = 1 AND letter_grade = 'F';
+
     -- 15. Degree Requirements
 
 INSERT INTO DegreeRequirements

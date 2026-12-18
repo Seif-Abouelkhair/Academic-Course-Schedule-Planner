@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{{ 'Edit' if section_id else 'Create' }} Section | Academic Planner</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/academic_records.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/course_catalog.css') }}">
+</head>
+<body>
+<header><h1>Academic Course & Schedule Planner</h1></header>
+<main class="academic-page">
+<div class="academic-page-heading">
+<h2>{{ 'Edit' if section_id else 'Create' }} Section</h2>
+<a class="academic-button secondary" href="{{ url_for('admin.sections') }}">Manage Sections</a>
+</div>
+{% if error %}<p class="academic-alert error">{{ error }}</p>{% endif %}
+<form method="POST">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+<section class="academic-panel">
+<div class="catalog-filters">
+<div class="catalog-field"><label for="course_id">Course</label>
+<select id="course_id" name="course_id" required><option value="">Select course</option>
+{% for course in courses %}<option value="{{ course.course_id }}" {% if section.course_id|string == course.course_id|string %}selected{% endif %}>{{ course.course_code }} — {{ course.course_title }}{% if not course.is_active %} (inactive){% endif %}</option>{% endfor %}
+</select></div>
+<div class="catalog-field"><label for="term_id">Term</label>
+<select id="term_id" name="term_id" required><option value="">Select term</option>
+{% for term in terms %}<option value="{{ term.term_id }}" {% if section.term_id|string == term.term_id|string %}selected{% endif %}>{{ term.term_name }}</option>{% endfor %}
+</select></div>
+<div class="catalog-field"><label for="section_number">Section number</label><input id="section_number" name="section_number" maxlength="20" value="{{ section.get('section_number','') }}" required></div>
+<div class="catalog-field"><label for="instructor">Instructor</label><input id="instructor" name="instructor" maxlength="100" value="{{ section.get('instructor') or '' }}"></div>
+<div class="catalog-field"><label for="capacity">Capacity</label><input id="capacity" name="capacity" type="number" min="0" step="1" value="{{ section.get('capacity','') }}" required></div>
+<div class="catalog-field"><label for="available_seats">Available seats (blank if unknown)</label><input id="available_seats" name="available_seats" type="number" min="0" step="1" value="{{ section.available_seats if section.available_seats is defined and section.available_seats is not none else '' }}"></div>
+<div class="catalog-field"><label for="delivery_mode">Delivery mode</label>
+<select id="delivery_mode" name="delivery_mode"><option value="">Not specified</option>
+{% for mode in modes %}<option value="{{ mode }}" {% if section.delivery_mode == mode %}selected{% endif %}>{{ mode|replace('_',' ')|title }}</option>{% endfor %}
+</select></div>
+<div class="catalog-field"><label for="is_active">Status</label>
+<select id="is_active" name="is_active">
+<option value="1" {% if section.is_active|string == '1' %}selected{% endif %}>Active</option>
+<option value="0" {% if section.is_active|string == '0' %}selected{% endif %}>Inactive</option>
+</select></div>
+</div>
+<p>Seat counts are published information, not reservations. Saved plans do not reserve seats.</p>
+</section>
+{% macro meeting_row(meeting) %}
+<div class="catalog-filters meeting-row">
+<div class="catalog-field"><label>Day</label><select name="day_of_week"><option value="">Select day</option>
+{% for day in days %}<option value="{{ day }}" {% if meeting.day_of_week == day %}selected{% endif %}>{{ day }}</option>{% endfor %}</select></div>
+<div class="catalog-field"><label>Start</label><input type="time" name="start_time" value="{{ meeting.get('start_time','') }}"></div>
+<div class="catalog-field"><label>End</label><input type="time" name="end_time" value="{{ meeting.get('end_time','') }}"></div>
+<div class="catalog-field"><label>Location</label><input name="location" maxlength="100" value="{{ meeting.get('location') or '' }}"></div>
+<button type="button" class="academic-button secondary remove-meeting">Remove</button>
+</div>
+{% endmacro %}
+<section class="academic-panel">
+<h3>Meeting times</h3><p>Leave empty if meeting times are not yet known.</p>
+<div id="meetings">
+{% for meeting in meetings %}{{ meeting_row(meeting) }}{% endfor %}
+</div>
+<template id="meeting-template">{{ meeting_row({}) }}</template>
+<button type="button" class="academic-button secondary" id="add-meeting">Add meeting</button>
+</section>
+<button type="submit" class="academic-button primary">Save Section</button>
+</form>
+</main>
+<script>
+const meetings = document.getElementById('meetings');
+document.getElementById('add-meeting').addEventListener('click', () => {
+  meetings.append(document.getElementById('meeting-template').content.cloneNode(true));
+});
+meetings.addEventListener('click', event => {
+  if (event.target.classList.contains('remove-meeting')) event.target.closest('.meeting-row').remove();
+});
+if (!meetings.children.length) document.getElementById('add-meeting').click();
+</script>
+</body></html>

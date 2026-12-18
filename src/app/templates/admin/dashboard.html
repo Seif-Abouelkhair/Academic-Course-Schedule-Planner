@@ -101,6 +101,26 @@
                         View Course Catalog
 
                     </a>
+                    <a class="academic-button secondary"
+                       href="{{ url_for('admin.courses') }}">
+                        Manage Courses
+                    </a>
+                    <a class="academic-button secondary"
+                       href="{{ url_for('admin.sections') }}">
+                        Manage Sections
+                    </a>
+                    <a class="academic-button secondary" href="{{ url_for('admin.prerequisites') }}">
+                        Manage Prerequisites
+                    </a>
+                    <a class="academic-button secondary" href="{{ url_for('admin.grading_rules') }}">
+                        Grading Rules
+                    </a>
+                    <a class="academic-button secondary" href="{{ url_for('admin.academic_rule_audit') }}">
+                        Academic Rule History
+                    </a>
+                    <a class="academic-button secondary" href="{{ url_for('admin.reports') }}">
+                        Administrative Reports
+                    </a>
 
                 </article>
 

@@ -77,13 +77,15 @@ CREATE TABLE IF NOT EXISTS Prerequisites (
     course_id INT NOT NULL,
     prerequisite_course_id INT NOT NULL,
     minimum_grade VARCHAR(10) DEFAULT NULL,
+    is_active BOOLEAN NOT NULL DEFAULT TRUE,
 
     PRIMARY KEY (course_id, prerequisite_course_id),
 
     FOREIGN KEY (course_id) REFERENCES Courses(course_id),
     FOREIGN KEY (prerequisite_course_id) REFERENCES Courses(course_id),
 
-    CHECK (course_id <> prerequisite_course_id)
+    CHECK (course_id <> prerequisite_course_id),
+    CONSTRAINT chk_prerequisite_active CHECK (is_active IN (0, 1))
 );
 
 
@@ -110,13 +112,14 @@ CREATE TABLE IF NOT EXISTS Sections (
     capacity INT NOT NULL,
     is_active BOOLEAN NOT NULL DEFAULT TRUE,
     available_seats INT DEFAULT NULL,
+    delivery_mode ENUM('in_person', 'online', 'hybrid') DEFAULT NULL,
 
     UNIQUE (course_id, term_id, section_number),
 
     FOREIGN KEY (course_id) REFERENCES Courses(course_id),
     FOREIGN KEY (term_id) REFERENCES AcademicTerms(term_id),
 
-    CHECK (capacity > 0),
+    CONSTRAINT chk_section_capacity_nonnegative CHECK (capacity >= 0),
 
     CONSTRAINT chk_available_seats
     CHECK (available_seats >= 0 AND available_seats <= capacity)
@@ -218,7 +221,10 @@ CREATE TABLE IF NOT EXISTS GradeScales (
     scale_id INT AUTO_INCREMENT PRIMARY KEY,
     scale_name VARCHAR(100) NOT NULL UNIQUE,
     description TEXT,
-    is_active BOOLEAN DEFAULT TRUE
+    is_active BOOLEAN DEFAULT TRUE,
+    repeat_policy ENUM(
+        'all_attempts', 'latest_attempt', 'best_attempt'
+    ) NOT NULL DEFAULT 'all_attempts'
 );
 
 
@@ -231,6 +237,8 @@ CREATE TABLE IF NOT EXISTS GradeScaleEntries (
     grade_points DECIMAL(4,2) NOT NULL,
     min_percentage DECIMAL(5,2) NOT NULL,
     max_percentage DECIMAL(5,2) NOT NULL,
+    include_in_gpa BOOLEAN NOT NULL DEFAULT TRUE,
+    earns_credit BOOLEAN NOT NULL DEFAULT TRUE,
 
     UNIQUE (scale_id, letter_grade),
 
@@ -240,7 +248,9 @@ CREATE TABLE IF NOT EXISTS GradeScaleEntries (
     CHECK (grade_points >= 0),
     CHECK (min_percentage >= 0),
     CHECK (max_percentage <= 100),
-    CHECK (max_percentage >= min_percentage)
+    CHECK (max_percentage >= min_percentage),
+    CONSTRAINT chk_grade_include_in_gpa CHECK (include_in_gpa IN (0, 1)),
+    CONSTRAINT chk_grade_earns_credit CHECK (earns_credit IN (0, 1))
 );
 
 
@@ -274,4 +284,20 @@ CREATE TABLE IF NOT EXISTS RequirementCourses (
 
     FOREIGN KEY (course_id)
         REFERENCES Courses(course_id)
+);
+
+-- 17. Academic rule audit history (FR-20)
+
+CREATE TABLE IF NOT EXISTS AcademicRuleAudit (
+    audit_id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    admin_id INT NOT NULL,
+    changed_at TIMESTAMP(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    entity_type VARCHAR(40) NOT NULL,
+    entity_key VARCHAR(100) NOT NULL,
+    operation ENUM('create', 'update', 'activate', 'deactivate', 'delete') NOT NULL,
+    before_data JSON DEFAULT NULL,
+    after_data JSON DEFAULT NULL,
+
+    FOREIGN KEY (admin_id) REFERENCES Administrators(admin_id),
+    INDEX idx_academic_audit_entity (entity_type, entity_key, changed_at)
 );

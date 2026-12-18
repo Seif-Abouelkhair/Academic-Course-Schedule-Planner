@@ -87,7 +87,8 @@ class AcademicRecordService:
         course_id,
         term_id,
         grade,
-        exclude_record_id=None
+        exclude_record_id=None,
+        lock_policy=False
     ):
 
         errors = []
@@ -99,6 +100,12 @@ class AcademicRecordService:
             grade or ""
         ).strip().upper()
 
+        # On writes, lock the active grading policy before the course row.
+        # The shared course lock prevents an administrator changing its credit
+        # hours between validation and the record's INSERT/UPDATE commit.
+        if lock_policy:
+            scale, scale_error = self.gpa_service.get_grading_scale(lock=True)
+
         # Validate course
         try:
 
@@ -109,8 +116,9 @@ class AcademicRecordService:
                 raise ValueError
 
             course = (
-                self.completed_course_repository
-                .find_course_by_id(course_id)
+                self.completed_course_repository.find_course_by_id(course_id, lock=True)
+                if lock_policy
+                else self.completed_course_repository.find_course_by_id(course_id)
             )
 
             if course is None:
@@ -152,9 +160,8 @@ class AcademicRecordService:
             )
 
         # Validate configured grading scale
-        scale, scale_error = (
-            self.gpa_service.get_grading_scale()
-        )
+        if not lock_policy:
+            scale, scale_error = self.gpa_service.get_grading_scale()
 
         if scale_error:
 
@@ -198,7 +205,7 @@ class AcademicRecordService:
             return None, errors
 
         # Calculate earned credits on the server
-        if grade == "F":
+        if not scale.get("earns_credit", {}).get(grade, grade != "F"):
 
             earned_credits = 0
 
@@ -230,7 +237,8 @@ class AcademicRecordService:
             student_id,
             course_id,
             term_id,
-            grade
+            grade,
+            lock_policy=True
         )
 
         if errors:
@@ -281,7 +289,8 @@ class AcademicRecordService:
             course_id,
             term_id,
             grade,
-            exclude_record_id=completed_course_id
+            exclude_record_id=completed_course_id,
+            lock_policy=True
         )
 
         if errors:
@@ -400,3 +409,20 @@ class AcademicRecordService:
             "progress": progress,
             "is_estimate": True
         }
+
+    def get_semester_selection(self, student_id, term_value):
+        terms = self.completed_course_repository.get_academic_terms()
+        result = {"terms": terms, "selected_term": None, "result": None, "error": None}
+        if term_value is None or term_value == "":
+            return result
+        try:
+            term_id = int(term_value)
+        except (TypeError, ValueError):
+            term_id = None
+        term = next((term for term in terms if term["term_id"] == term_id), None)
+        if term is None:
+            result["error"] = "Select a valid academic term."
+            return result
+        result["selected_term"] = term
+        result["result"] = self.gpa_service.calculate_semester_gpa(student_id, term_id)
+        return result

@@ -126,8 +126,14 @@
 
         {% if cgpa.excluded_courses %}
             <div class="academic-notice">
-                Some records were excluded from the GPA calculation
-                because their grades or credit hours could not be verified.
+                Some attempts were excluded from cumulative GPA by the grading policy
+                or because their grades or credit hours were unverified.
+                <ul>
+                    {% for attempt in cgpa.excluded_courses %}
+                    <li>{{ attempt.course_code }}{% if attempt.term_name %} ({{ attempt.term_name }}){% endif %}:
+                        {{ attempt.grade or 'No assigned grade' }} — {{ attempt.reason }}</li>
+                    {% endfor %}
+                </ul>
             </div>
         {% endif %}
 
@@ -185,6 +191,35 @@
         <section class="academic-panel">
 
             <h3>Semester GPA</h3>
+
+            <form method="GET" action="{{ url_for('academic_progress.completed_courses') }}">
+                <label for="term_id">Academic term</label>
+                <select id="term_id" name="term_id">
+                    <option value="">All recorded semesters</option>
+                    {% for term in selection.terms %}
+                        <option value="{{ term.term_id }}" {% if selection.selected_term and selection.selected_term.term_id == term.term_id %}selected{% endif %}>{{ term.term_name }}</option>
+                    {% endfor %}
+                </select>
+                <button class="academic-button primary" type="submit">Calculate Semester GPA</button>
+            </form>
+            {% if selection.error %}<p class="academic-alert error">{{ selection.error }}</p>{% endif %}
+            {% if selection.selected_term %}
+                <h4>{{ selection.selected_term.term_name }} — Selected Semester GPA</h4>
+                {% if selection.result.error %}
+                    <p>{{ selection.result.error }}</p>
+                {% elif selection.result.gpa is none %}
+                    <p>Semester GPA cannot yet be calculated: no included graded credit hours.</p>
+                {% else %}
+                    <p><strong>{{ "%.2f"|format(selection.result.gpa) }}</strong> ({{ selection.result.total_credit_hours }} included credit hours)</p>
+                {% endif %}
+                {% if selection.result.excluded_courses %}
+                <ul>
+                    {% for attempt in selection.result.excluded_courses %}
+                    <li>{{ attempt.course_code }}: {{ attempt.grade or 'No assigned grade' }} — {{ attempt.reason }}</li>
+                    {% endfor %}
+                </ul>
+                {% endif %}
+            {% endif %}
 
             {% if summary.semester_gpas.error %}
 
@@ -248,9 +283,43 @@
                     Repeat-course policy:
                     {{ cgpa.repeat_course_policy }}
                 </p>
+                <details>
+                    <summary>Configured grading rules</summary>
+                    <p>{{ cgpa.scale_description or '' }}</p>
+                    <p>Semester GPA includes eligible grades in the selected term; the repeat policy applies to cumulative GPA.</p>
+                    <div class="academic-table-wrapper">
+                    <table class="academic-table">
+                        <thead><tr><th>Grade</th><th>Points</th><th>Included in GPA</th><th>Earns credit</th></tr></thead>
+                        <tbody>{% for rule in cgpa.grade_rules %}
+                        <tr><td>{{ rule.grade }}</td><td>{{ rule.points }}</td><td>{{ 'Yes' if rule.include_in_gpa else 'No' }}</td><td>{{ 'Yes' if rule.earns_credit else 'No' }}</td></tr>
+                        {% endfor %}</tbody>
+                    </table></div>
+                </details>
 
             {% endif %}
 
+        </section>
+
+        <section class="academic-panel">
+            <h3>Unmet Prerequisite Requirements</h3>
+            <p class="academic-muted">Active courses linked to your program that you have not yet passed.</p>
+            {% if prerequisite_summary.warning %}
+                <p>{{ prerequisite_summary.warning }}</p>
+            {% elif prerequisite_summary.courses %}
+                {% for course in prerequisite_summary.courses %}
+                    <h4>{{ course.course_code }} — {{ course.course_title }}</h4>
+                    <ul>
+                        {% for item in course.unsatisfied %}
+                        <li>Not satisfied: {{ item.course_code }} — {{ item.reason }}</li>
+                        {% endfor %}
+                        {% for item in course.unverified %}
+                        <li>Requires confirmation: {{ item.course_code }} — {{ item.reason }}</li>
+                        {% endfor %}
+                    </ul>
+                {% endfor %}
+            {% else %}
+                <p>No unmet or unverified prerequisites found for those courses.</p>
+            {% endif %}
         </section>
 
         <section class="academic-panel">
@@ -300,7 +369,7 @@
 
                                     <td>
                                         <span class="academic-grade
-                                            {% if record.grade == 'F' %}
+                                            {% if record.configured_earns_credit == 0 %}
                                                 failed
                                             {% endif %}">
                                             {{ record.grade }}

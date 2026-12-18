@@ -50,14 +50,18 @@ class ProgressService:
 
             attempted_credit_hours += credit_hours
 
-            if grade == "F":
-
+            # Real repository rows carry the configured passing rule.
+            # Older callers without that field retain the Phase 4 policy.
+            earns_credit = record.get("configured_earns_credit", grade != "F")
+            if earns_credit is not None and not earns_credit and earned_credits == 0:
                 failed_attempts += 1
-
                 continue
 
             if (
                 not grade
+                or earns_credit is None
+                or not earns_credit
+                or earned_credits is None
                 or earned_credits <= 0
                 or earned_credits > credit_hours
             ):

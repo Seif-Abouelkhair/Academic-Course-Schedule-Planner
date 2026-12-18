@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Academic Rule History | Academic Planner</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/academic_records.css') }}">
+</head><body>
+<header><h1>Academic Course & Schedule Planner</h1></header><main class="academic-page">
+<div class="academic-page-heading"><h2>Academic Rule History</h2><a class="academic-button secondary" href="{{ url_for('home.admin_dashboard') }}">Dashboard</a></div>
+<section class="academic-panel"><p>Most recent 100 academic rule changes.</p>
+<div class="academic-table-wrapper"><table class="academic-table"><thead><tr><th>Date and time</th><th>Administrator</th><th>Rule</th><th>Operation</th><th>Details</th></tr></thead>
+<tbody>{% for row in rows %}<tr><td>{{ row.changed_at }}</td><td>{{ row.administrator }}</td><td>{{ row.entity_type }}: {{ row.entity_key }}</td><td>{{ row.operation }}</td>
+<td><details><summary>View change</summary><p>Before: {{ row.before_data or 'None' }}</p><p>After: {{ row.after_data or 'None' }}</p></details></td></tr>
+{% else %}<tr><td colspan="5">No academic rule changes recorded.</td></tr>{% endfor %}</tbody></table></div></section></main></body></html>

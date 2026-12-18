@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Grading Rules | Academic Planner</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/academic_records.css') }}">
+</head><body>
+<header><h1>Academic Course & Schedule Planner</h1></header><main class="academic-page">
+<div class="academic-page-heading"><h2>Grading Rules</h2>
+<a class="academic-button secondary" href="{{ url_for('home.admin_dashboard') }}">Dashboard</a>
+<a class="academic-button primary" href="{{ url_for('admin.new_grading_scale') }}">Create Scale</a></div>
+{% for category,message in get_flashed_messages(with_categories=true) %}<div class="academic-alert {{ category }}">{{ message }}</div>{% endfor %}
+<section class="academic-panel"><p>Only one scale may be active. Changes to a scale are recorded in academic rule history.</p>
+<div class="academic-table-wrapper"><table class="academic-table"><thead><tr><th>Name</th><th>Repeat policy</th><th>Status</th><th>Actions</th></tr></thead>
+<tbody>{% for scale in scales %}<tr><td>{{ scale.scale_name }}</td><td>{{ policies.get(scale.repeat_policy, scale.repeat_policy) }}</td>
+<td>{{ 'Active' if scale.is_active else 'Inactive' }}</td><td><a href="{{ url_for('admin.edit_grading_scale', scale_id=scale.scale_id) }}">Edit</a></td></tr>
+{% else %}<tr><td colspan="4">No scales configured.</td></tr>{% endfor %}</tbody></table></div></section></main></body></html>

@@ -54,6 +54,7 @@ class PrerequisiteService:
         )
 
         grade_points = {}
+        earns_credit = {}
 
         if len(scales) == 1:
 
@@ -67,6 +68,13 @@ class PrerequisiteService:
                 entry["letter_grade"].strip().upper():
                 Decimal(str(entry["grade_points"]))
                 for entry in entries
+            }
+            earns_credit = {
+                entry["letter_grade"].strip().upper(): bool(entry.get(
+                    "earns_credit",
+                    entry["letter_grade"].strip().upper() != "F"
+                    and Decimal(str(entry["grade_points"])) > 0
+                )) for entry in entries
             }
 
         for prerequisite in prerequisites:
@@ -140,7 +148,7 @@ class PrerequisiteService:
 
                 points = grade_points[grade]
 
-                if grade == "F" or points <= 0:
+                if not earns_credit[grade]:
                     continue
 
                 if earned <= 0 or earned > attempt["credit_hours"]:
