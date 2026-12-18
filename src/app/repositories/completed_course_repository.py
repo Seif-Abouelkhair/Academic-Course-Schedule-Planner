@@ -123,7 +123,7 @@ class CompletedCourseRepository(BaseRepository):
         return self.fetch_all(query)
 
     # Retrieve a specific course
-    def find_course_by_id(self, course_id):
+    def find_course_by_id(self, course_id, lock=False):
 
         query = """
             SELECT
@@ -135,6 +135,8 @@ class CompletedCourseRepository(BaseRepository):
             FROM Courses
             WHERE course_id = %s
         """
+        if lock:
+            query += " FOR SHARE"
 
         return self.fetch_one(query, (course_id,))
 

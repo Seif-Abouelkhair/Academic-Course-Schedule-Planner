@@ -100,6 +100,12 @@ class AcademicRecordService:
             grade or ""
         ).strip().upper()
 
+        # On writes, lock the active grading policy before the course row.
+        # The shared course lock prevents an administrator changing its credit
+        # hours between validation and the record's INSERT/UPDATE commit.
+        if lock_policy:
+            scale, scale_error = self.gpa_service.get_grading_scale(lock=True)
+
         # Validate course
         try:
 
@@ -110,8 +116,9 @@ class AcademicRecordService:
                 raise ValueError
 
             course = (
-                self.completed_course_repository
-                .find_course_by_id(course_id)
+                self.completed_course_repository.find_course_by_id(course_id, lock=True)
+                if lock_policy
+                else self.completed_course_repository.find_course_by_id(course_id)
             )
 
             if course is None:
@@ -153,10 +160,8 @@ class AcademicRecordService:
             )
 
         # Validate configured grading scale
-        scale, scale_error = (
-            self.gpa_service.get_grading_scale(lock=True)
-            if lock_policy else self.gpa_service.get_grading_scale()
-        )
+        if not lock_policy:
+            scale, scale_error = self.gpa_service.get_grading_scale()
 
         if scale_error:
 

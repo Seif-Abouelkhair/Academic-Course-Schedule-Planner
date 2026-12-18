@@ -89,3 +89,36 @@ def test_invalid_term_is_explained(client):
     page = client.get("/student/completed-courses?term_id=999999")
     assert page.status_code == 200
     assert b"Select a valid academic term" in page.data
+
+
+def test_academic_record_validation_locks_course_credit_hours(app):
+    import pytest
+    from mysql.connector.errors import DatabaseError
+
+    # Hold the same transaction used by an academic record write, then
+    # check that a second connection cannot acquire an exclusive course lock.
+    with app.app_context():
+        db = get_db()
+        try:
+            record, errors = AcademicRecordService().validate_record(
+                1, 4, 3, "A", lock_policy=True
+            )
+            assert not errors
+            assert record.earned_credits == 3
+            with app.app_context():
+                other_db = get_db()
+                assert other_db is not db
+                cursor = other_db.cursor()
+                try:
+                    with pytest.raises(DatabaseError) as exc:
+                        cursor.execute(
+                            "SELECT course_id FROM Courses WHERE course_id=%s FOR UPDATE NOWAIT",
+                            (4,),
+                        )
+                        cursor.fetchall()
+                    assert exc.value.errno == 3572
+                finally:
+                    cursor.close()
+                    other_db.rollback()
+        finally:
+            db.rollback()

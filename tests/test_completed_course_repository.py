@@ -595,3 +595,14 @@ def test_commit_failure_rolls_back(
     db.commit.assert_called_once()
     db.rollback.assert_called_once()
     cursor.close.assert_called_once()
+
+def test_find_course_by_id_can_lock_credit_hours_for_record_write(repository, database):
+    db, cursor = database
+    cursor.fetchone.return_value = {"course_id": 4, "credit_hours": 3}
+    assert repository.find_course_by_id(4, lock=True)["credit_hours"] == 3
+    query, params = get_executed_query(cursor)
+    assert "FOR SHARE" in query
+    assert params == (4,)
+    db.commit.assert_not_called()
+    db.rollback.assert_not_called()
+    cursor.close.assert_called_once()
