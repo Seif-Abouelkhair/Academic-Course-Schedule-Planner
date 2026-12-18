@@ -1,206 +1,183 @@
 # Academic Course & Schedule Planner
 
-A web-based academic planning application developed for **CSAI 203 – Introduction to Software Engineering, Fall 2026**, at Zewail City of Science, Technology and Innovation.
+**CSAI 203 — Introduction to Software Engineering | Fall 2026**
+Zewail City of Science, Technology and Innovation — Dr. Mohamed Sami Rakha
 
-The application helps students explore courses, review prerequisites, organize semester plans, and monitor academic progress. It also provides administrative functionality for managing academic information.
+The application helps students explore courses, check prerequisites, maintain academic records, organize semester schedules and monitor academic progress. Administrators manage the academic catalog, section offerings and academic policies. The system supports academic planning; it does not perform official course registration.
 
-## Project Information
+## Team
 
-- **Course:** CSAI 203 – Introduction to Software Engineering
-- **Semester:** Fall 2026
-- **Architecture:** Model–View–Controller (MVC)
-- **Backend:** Python and Flask
-- **Database:** MySQL
-- **Frontend:** HTML, CSS, JavaScript, and Jinja2
-- **Repository:** https://github.com/Seif-Abouelkhair/Academic-Course-Schedule-Planner
+| Team member | Student ID | Phase 5 contribution |
+|---|---|---|
+| Seif Ahmed Abouelkhair | 202401936 | Project foundation, integration, deployment and CI/CD |
+| Mohab Mohamed | 202401064 | FR-16–FR-20: academic calculations and administration |
+| Eyad Mohamed | 202402463 | FR-13–FR-15 and FR-21–FR-22: timetable, alternatives, plan review, dashboard and graduation progress |
 
-## Team Members
+## Phase 5 status
 
-| Name | Student ID |
+The integrated implementation addresses FR-01 through FR-22. The merged baseline [f851bb1](https://github.com/Seif-Abouelkhair/Academic-Course-Schedule-Planner/commit/f851bb1beaf941649a5be5bbece94fa3224266c0) passed **644 automated tests (0 failures, 0 skips reported)** in **92.57 seconds** on the team integration machine on 18 December 2026. [Academic Planner CI run #12](https://github.com/Seif-Abouelkhair/Academic-Course-Schedule-Planner/actions/runs/50331307395) succeeded on that main commit. These are baseline results; check the newest CI run after subsequent changes.
+
+The final-delivery branch adds the student personal-profile route and a safe HTTP 503 response for known temporary database-availability failures, with nine acceptance cases. The delivery-branch baseline passed 644 tests in 47.39 seconds; the focused GPA, schedule, RBAC and academic-administration run passed 104 tests in 18.67 seconds. Consult the final regression log in `docs/evidence/pytest-results.txt` and the latest CI rather than treating these earlier runs as the final post-correction count.
+
+The measured performance result was 200/200 authenticated local GET requests within 3 seconds (aggregate p95 0.01954 seconds); the timetable and conflict analysis met the 5-second target. The existing Docker database was backed up, upgraded through migrations 002 and 003, and retained its volume. Docker built and restarted successfully; the project team confirmed retained plans and academic records and Chrome operation. See `docs/evidence/` for recorded measurements and acceptance evidence.
+
+Participant-based usability trials, full browser/device compatibility and independent manual acceptance of every SRS clause are not established by these results. The Phase 4 report is historical.
+
+## Features
+
+| SRS range | Functionality |
 |---|---|
-| Seif Ahmed Abouelkhair | 202401936 |
-| Mohab Mohamed | 202401064 |
-| Eyad Mohamed | 202402463 |
+| FR-01–FR-03 | Student registration, login/logout, personal profile, role and ownership checks |
+| FR-04–FR-07 | Course catalog, search and filters, course and section details, prerequisite eligibility |
+| FR-08 | Completed-course academic records |
+| FR-09–FR-12 | Semester plans, add/remove/replace sections, scheduling conflict checks |
+| FR-13–FR-15 | Weekly timetable, alternative sections, saved-plan review |
+| FR-16–FR-17 | Weighted semester and cumulative GPA, repeat policies, academic progress |
+| FR-18–FR-20 | Course/section/capacity administration, prerequisite and grading configuration, audit and reports |
+| FR-21–FR-22 | Student dashboard and graduation progress overview |
 
-## Main Features
+## Technology and architecture
 
-The project is designed to support the following academic workflows:
+- Python 3.14, Flask 3.1.3, Flask-WTF and Jinja2
+- MySQL 8.4 and mysql-connector-python
+- HTML, CSS, JavaScript
+- pytest, pytest-flask, Docker and GitHub Actions
 
-- User authentication and role-based access.
-- Course catalog browsing and prerequisite information.
-- Academic records and completed-course tracking.
-- Semester planning and course selection.
-- Schedule conflict validation.
-- GPA estimation and academic progress monitoring.
-- Administrative management of academic information.
-
-**Implementation status:** The Phase 4 implementation report documents 12 of the 22 functional requirements as implemented (54.55%). Features beyond that baseline should not be considered fully implemented unless verified in the current source code.
-
-## Project Architecture
-
-The application follows the MVC architecture:
-
-- **Models:** Represent application data and database-related operations.
-- **Views:** Render the user interface using HTML and Jinja2 templates.
-- **Controllers:** Handle incoming requests, coordinate application logic, and return responses.
-- **Services and repositories:** Separate business rules from database access.
-
-The application uses Flask Blueprints to organize its main modules.
-
-## Project Structure
+The application follows MVC with additional service and repository layers. Controllers (Flask Blueprints) handle HTTP requests and enforce roles; services implement academic rules; repositories perform parameterized database operations; models represent domain data; Jinja templates and static assets render the user interface.
 
 ```text
 Academic-Course-Schedule-Planner/
-│
-├── .github/
-│   └── workflows/
-│       └── ci.yml
-│
+├── .github/workflows/ci.yml
 ├── database/
 │   ├── schema.sql
 │   ├── seed.sql
 │   └── migrations/
-│
-├── deployment/
-│   ├── README.md
-│   └── docker-compose.yml
-│
+├── deployment/README.md
 ├── docs/
-│   ├── Phase_4_Implementation_Report.docx
-│   ├── SDD.pdf
 │   ├── SRS.docx
-│   ├── README.md
-│   └── testing-setup.md
-│
-├── src/
-│   └── app/
-│       ├── controllers/
-│       ├── models/
-│       ├── services/
-│       ├── templates/
-│       ├── static/
-│       ├── database.py
-│       └── __init__.py
-│
+│   ├── SDD.pdf
+│   ├── Phase_4_Implementation_Report.docx
+│   ├── testing-setup.md
+│   ├── mohab-requirements-verification.md
+│   └── evidence/
+├── src/app/
+│   ├── controllers/
+│   ├── models/
+│   ├── repositories/
+│   ├── services/
+│   ├── templates/
+│   ├── static/
+│   ├── utils/
+│   ├── database.py
+│   └── __init__.py
 ├── tests/
-│
-├── .dockerignore
 ├── .env.example
 ├── .env.test.example
-├── .gitignore
 ├── Dockerfile
 ├── docker-compose.yml
 ├── requirements.txt
+├── FinalReport.pdf
 └── README.md
 ```
 
-## Local Development Setup
+## Local setup (Windows PowerShell)
 
-### 1. Clone the repository
+For a new checkout only:
 
-```bash
+```powershell
 git clone https://github.com/Seif-Abouelkhair/Academic-Course-Schedule-Planner.git
 cd Academic-Course-Schedule-Planner
-```
-
-### 2. Create and activate a virtual environment
-
-Windows PowerShell:
-
-```powershell
 python -m venv .venv
-.venv\Scripts\Activate.ps1
-```
-
-### 3. Install dependencies
-
-```powershell
+.\.venv\Scripts\Activate.ps1
 python -m pip install -r requirements.txt
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
 ```
 
-### 4. Configure environment variables
+Edit the local, untracked `.env`: configure MySQL host, port, database name, database account, password and a private Flask secret key. Never commit credentials.
 
-Create your local `.env` file using `.env.example` as a template.
-
-Set the database connection details and a secure Flask `SECRET_KEY`.
-
-Do not commit `.env` or share it in the submission archive.
-
-### 5. Configure MySQL
-
-Create the application database and database user, then execute:
+**Fresh database only:** import the current schema and then sample data using MySQL (from the project root):
 
 ```sql
 SOURCE database/schema.sql;
 SOURCE database/seed.sql;
 ```
 
-Import the seed data only when initializing a fresh database.
+Create a restricted application user with SELECT, INSERT, UPDATE and DELETE access on `academic_planner.*` and configure `.env` accordingly. Do not import seed data a second time into a populated database.
 
-### 6. Run the application
+**Existing database:** back up and inspect its actual schema. Apply only the missing migrations in order. Migration 002 explicitly selects `academic_planner`; do not direct it blindly at a test database. Migration 003 applies once to a database at migration 002 and requires explicit target selection. It is not safe to rerun on a fresh final schema or a partially migrated database.
+
+Start:
 
 ```powershell
-flask --app src.app:create_app run
+python -m flask --app src.app:create_app run
 ```
 
-Open:
+Open http://127.0.0.1:5000. Use registered student accounts and the authorized seeded administrator for demonstration. For security, use the project's known fixture credentials only in the local demonstration database, never in production.
 
-http://127.0.0.1:5000
+## User guide
 
-## Running Tests
+**Student:** Register or sign in, select My Profile to review your own details, open the course catalog, inspect prerequisite eligibility, maintain completed courses, create a named plan for a term, add or replace eligible sections, view the timetable, save/review the plan, and open academic/graduation progress. An unverified prerequisite or missing meeting time is not silently treated as a passed check.
 
-The automated test suite uses `pytest` and requires a separate test database.
+**Administrator:** Sign in with the administrator account, use the dashboard to manage courses and offerings, section meetings/capacity, prerequisites and grading scales. Review rule audit history and reports. Deactivate referenced courses rather than attempting unsafe deletion. The admin role is required for mutations.
 
-1. Configure MySQL with the test database and restricted test user.
-2. Create `.env.test` using `.env.test.example`.
-3. Follow the detailed instructions in `docs/testing-setup.md`.
+GPA and graduation figures are estimates based on the stored academic record, active grading policies and mapped requirements; planned sections are not actual enrollment.
 
-Run the tests:
+## Automated tests
+
+Configure the dedicated `academic_planner_test` database and restricted `planner_test_user` using [testing setup](docs/testing-setup.md). Create `.env.test` from its template if needed. Keep test credentials separate from the development database.
 
 ```powershell
 python -m pytest -q
 ```
 
-The Phase 4 report records 426 passing tests on its documented submission baseline. Check the current test run or CI result for the latest count.
+Unit tests cover business logic, GPA, prerequisites, timetable conflicts, validation and policies. Integration tests cover Flask routes, authorization, MySQL transactions, plan persistence, administration and concurrency-related record integrity. The nine final acceptance tests cover student profile access and database-availability error handling. Read the latest complete regression output in `docs/evidence/pytest-results.txt`. The test count is not itself proof of all NFRs.
 
-## Docker Deployment
+## Docker deployment
 
-The project includes a Dockerfile and Docker Compose configuration for running the Flask application with MySQL.
+Install/start Docker Desktop and set local `.env` using the example, including DB_PASSWORD, SECRET_KEY and MYSQL_ROOT_PASSWORD. Port 5000 (HTTP) and port 3307 (MySQL host mapping) must be available. Docker Compose sets the application's DB_HOST to `db` and DB_PORT to 3306 internally.
 
-Follow the instructions in:
+```powershell
+docker compose config --quiet
+docker compose build
+docker compose up -d
+docker compose ps
+```
 
-`deployment/README.md`
+Visit http://localhost:5000. See [deployment instructions](deployment/README.md).
 
-The provided Flask command uses the development server and is intended for demonstration and development, not production deployment.
+```powershell
+docker compose down
+```
 
-## Continuous Integration
+The named MySQL volume keeps data. Existing volumes do not automatically run new initialization scripts; inspect and migrate them safely. Do not remove valuable volumes. The container uses Flask's development server and is intended for course demonstration, not hardened public production.
 
-GitHub Actions is configured under:
+## Continuous integration
 
-`.github/workflows/ci.yml`
+[GitHub Actions](https://github.com/Seif-Abouelkhair/Academic-Course-Schedule-Planner/actions) runs `.github/workflows/ci.yml`: Python 3.14, isolated MySQL 8.4, automated regression and Docker image build. The baseline workflow covers pushes to main and feature branches, and pull requests into main. Check the latest workflow and required trigger scope before release.
 
-The workflow provides automated checks when changes are pushed to the configured branches and when pull requests are created.
+## Documentation and release evidence
 
-Check the repository's **Actions** tab for the latest workflow results.
+- [SRS](docs/SRS.docx) and [SDD](docs/SDD.pdf)
+- [Historical Phase 4 report](docs/Phase_4_Implementation_Report.docx)
+- [Catalog guide](docs/course-catalog-guide.md)
+- [Academic records guide](docs/academic-records-guide.md)
+- [Semester planner](docs/semester-planner-guide.md)
+- [Timetable and dashboard guide](docs/timetable-dashboard-guide.md)
+- [Authorization guide](docs/authorization-guide.md)
+- [Mohab's FR-16–FR-20 verification](docs/mohab-requirements-verification.md)
 
-## Documentation
+For the final course submission, include FinalReport.pdf in the reviewed main branch. The report must document testing and NFR evidence, user instructions, deployment, MVC, endpoints and schema. Once the final main commit is verified, generate the archive directly from Git:
 
-Additional project documentation is available in the `docs/` directory:
+```powershell
+git switch main
+git pull --ff-only origin main
+git status --short
+git rev-parse HEAD
+git archive --format=zip --output="$HOME\Downloads\TeamID_Phase5.zip" HEAD
+```
 
-- Software Requirements Specification (SRS).
-- Software Design Description (SDD).
-- Phase 4 Implementation and Testing Report.
-- Testing environment setup and module guides.
+Replace TeamID with the assigned team identifier. Confirm that the archive contains the report, complete code, tests, Docker/CI configuration, schemas, sample data and non-secret templates; real environment files must remain excluded.
 
-## Security Notes
+## Limitations
 
-- Keep local environment files and credentials private.
-- Use the provided example environment files for configuration.
-- The application includes CSRF protection and password hashing.
-- Database access should use the configured application and test users with appropriate permissions.
-
-## Project Status
-
-The project has progressed through implementation, testing, CI configuration, and Docker deployment preparation.
-
-The final submission should be evaluated against the actual implemented requirements, test evidence, and documented limitations rather than planned features alone.
+Planning and GPA estimates are not official university decisions. Availability depends on the stored section data rather than a live registration system. The measured performance workload was local, sequential and limited to seeded data; it does not establish production load or network latency. Participant-based usability, Edge/Firefox/Safari and explicit mobile compatibility remain unverified. Temporary database availability failures receive a retryable 503; production high availability is not claimed.

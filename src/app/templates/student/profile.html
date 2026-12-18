@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Profile | Academic Planner</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/academic_records.css') }}">
+</head>
+<body>
+    <header>
+        <h1>Academic Course & Schedule Planner</h1>
+    </header>
+    <main class="academic-page">
+        <div class="academic-page-heading">
+            <div>
+                <h2>My Profile</h2>
+                <p>Your personal and academic account information.</p>
+            </div>
+            <a class="academic-button secondary" href="{{ url_for('home.student_dashboard') }}">
+                Back to Dashboard
+            </a>
+        </div>
+        <section class="academic-panel" aria-label="Personal profile">
+            <dl>
+                <dt><strong>Full name</strong></dt>
+                <dd>{{ profile.full_name }}</dd>
+                <dt><strong>Email</strong></dt>
+                <dd>{{ profile.email }}</dd>
+                <dt><strong>Student number</strong></dt>
+                <dd>{{ profile.student_number }}</dd>
+                <dt><strong>Academic program</strong></dt>
+                <dd>{{ profile.program_name }}</dd>
+                <dt><strong>Account role</strong></dt>
+                <dd>Student</dd>
+            </dl>
+        </section>
+    </main>
+</body>
+</html>

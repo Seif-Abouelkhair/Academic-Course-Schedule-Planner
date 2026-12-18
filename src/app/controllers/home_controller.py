@@ -1,4 +1,4 @@
-from flask import Blueprint, render_template, session
+from flask import Blueprint, g, render_template, session
 
 from ..services.dashboard_service import DashboardService
 
@@ -26,6 +26,21 @@ def student_dashboard():
         dashboard=DashboardService().get_dashboard(
             get_current_student_id()
         )
+    )
+
+
+# FR-03: Read-only personal profile; identity always comes from authentication.
+@home_bp.route("/student/profile")
+@role_required("student")
+def student_profile():
+    return render_template(
+        "student/profile.html",
+        profile={
+            "full_name": g.current_user["full_name"],
+            "email": g.current_user["email"],
+            "student_number": g.current_student["student_number"],
+            "program_name": g.current_student["program_name"]
+        }
     )
 
 
