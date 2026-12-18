@@ -16,6 +16,9 @@
 
     <link rel="stylesheet"
           href="{{ url_for('static', filename='css/semester_planner.css') }}">
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/timetable.css') }}">
 </head>
 
 <body>
@@ -65,6 +68,8 @@
             </div>
         {% endif %}
 
+        {% include 'student/partials/plan_review_notice.html' %}
+
         {% if analysis.conflicts %}
             <section class="academic-panel planner-conflict-panel">
                 <h3>Conflicts</h3>
@@ -81,55 +86,16 @@
             </section>
         {% endif %}
 
-        <section class="planner-timetable"
-                 style="--planner-day-count: {{ timetable.days|length }};">
-
-            {% for day in timetable.days %}
-
-                <div class="planner-day">
-
-                    <h3>{{ day.day }}</h3>
-
-                    {% for session in day.sessions %}
-
-                        <div class="planner-session color-{{ session.color_index }}{% if session.in_conflict %} conflict{% endif %}">
-
-                            <span class="planner-session-time">
-                                {{ session.start_time }}&ndash;{{ session.end_time }}
-                            </span>
-
-                            <strong>{{ session.course_code }}</strong>
-
-                            <span>Section {{ session.section_number }}</span>
-
-                            {% if session.location %}
-                                <small>{{ session.location }}</small>
-                            {% endif %}
-
-                            {% if session.in_conflict %}
-                                <span class="planner-badge conflict">Conflict</span>
-                            {% endif %}
-
-                        </div>
-
-                    {% else %}
-
-                        <p class="academic-muted planner-free-day">No classes</p>
-
-                    {% endfor %}
-
-                </div>
-
-            {% endfor %}
-
-        </section>
+        {% if timetable.hour_count %}
+            {% include 'student/partials/timetable_grid.html' %}
+        {% endif %}
 
         {% if timetable.unverified_sections %}
             <section class="academic-panel">
                 <h3>Unverified Sections</h3>
                 <p class="academic-muted">
-                    These sections have missing or incomplete meeting times
-                    and are not placed in the timetable.
+                    These sections have missing or incomplete meeting times.
+                    Only confirmed meetings can be placed in the timetable.
                 </p>
                 <ul>
                     {% for section in timetable.unverified_sections %}

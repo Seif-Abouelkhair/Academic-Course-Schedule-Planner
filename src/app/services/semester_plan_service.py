@@ -7,6 +7,8 @@ from mysql.connector.errors import IntegrityError
 from ..models.semester_plan import PLAN_NAME_MAX_LENGTH, SemesterPlan
 from ..repositories.repository_factory import RepositoryFactory
 
+from .alternative_section_service import AlternativeSectionService
+from .plan_review_service import PlanReviewService
 from .schedule_service import ScheduleService
 
 
@@ -191,6 +193,13 @@ class SemesterPlanService:
             or PrerequisiteChecker()
         )
 
+        self.alternative_service = AlternativeSectionService(
+            self.schedule_service,
+            self.prerequisite_checker
+        )
+
+        self.review_service = PlanReviewService()
+
     @staticmethod
     def _today():
         return date.today()
@@ -313,14 +322,29 @@ class SemesterPlanService:
 
         return sum(section.credit_hours for section in sections)
 
-    def get_plan_details(self, student_id, plan_id):
+    def get_plan_details(
+        self,
+        student_id,
+        plan_id,
+        requested_section_id=None
+    ):
+        """Everything needed to display one saved plan.
+
+        requested_section_id is a section the student just failed to
+        select; alternatives to it are suggested when possible (FR-14).
+        """
 
         plan = self.get_plan(student_id, plan_id)
 
         if plan is None:
             return None
 
-        sections = self._get_planned_sections(student_id, plan_id)
+        planned_rows = self.plan_repository.get_planned_sections(
+            plan_id,
+            student_id
+        )
+
+        sections = self.schedule_service.build_sections(planned_rows)
 
         analysis = self.schedule_service.analyze(sections)
 
@@ -358,6 +382,22 @@ class SemesterPlanService:
             for planned in sections
         }
 
+        # FR-14: Show why a replacement option would be refused
+        replacement_notes = {
+            planned.section_id: {
+                option.section_id: self.schedule_service
+                .evaluate_alternative(
+                    option,
+                    [
+                        section for section in sections
+                        if section.section_id != planned.section_id
+                    ]
+                )[0]
+                for option in replacement_options[planned.section_id]
+            }
+            for planned in sections
+        }
+
         return {
             "plan": plan,
             "sections": sections,
@@ -365,8 +405,99 @@ class SemesterPlanService:
             "analysis": analysis,
             "timetable": timetable,
             "available_sections": available_sections,
-            "replacement_options": replacement_options
+            "replacement_options": replacement_options,
+            "replacement_notes": replacement_notes,
+            "alternatives": self.alternative_service.suggest_for_plan(
+                student_id,
+                plan,
+                sections,
+                term_sections,
+                analysis["conflicts"]
+            ),
+            "requested_alternatives": (
+                self._suggest_for_requested_section(
+                    student_id,
+                    plan,
+                    requested_section_id,
+                    sections,
+                    term_sections
+                )
+            ),
+            "review": self.review_service.review_plan(
+                sections,
+                planned_rows
+            )
         }
+
+    def _suggest_for_requested_section(
+        self,
+        student_id,
+        plan,
+        requested_section_id,
+        sections,
+        term_sections
+    ):
+
+        parsed_section_id = parse_id(requested_section_id)
+
+        if parsed_section_id is None:
+            return None
+
+        row = self.section_repository.find_by_id(parsed_section_id)
+
+        if row is None:
+            return None
+
+        return self.alternative_service.suggest_for_request(
+            student_id,
+            plan,
+            self.schedule_service.build_sections([row])[0],
+            sections,
+            term_sections
+        )
+
+    # ------------------------------------------------------------------
+    # FR-15: Save a plan
+    # ------------------------------------------------------------------
+
+    def save_plan(self, student_id, plan_id):
+        """Returns (success, messages, warnings).
+
+        Sections are stored as soon as they are added. Saving records
+        the last-updated time and accepts the current section details.
+        """
+
+        plan = self.get_plan(student_id, plan_id)
+
+        if plan is None:
+            return False, ["Semester plan not found."], []
+
+        try:
+            self.plan_repository.save_plan(plan_id, student_id)
+        except DatabaseError:
+            logger.exception("Saving a semester plan failed.")
+            return False, [
+                "The plan could not be saved. Please try again."
+            ], []
+
+        sections = self._get_planned_sections(student_id, plan_id)
+
+        warnings = [
+            f"{section.label} still needs your attention: "
+            f"{section.unavailable_reason}"
+            for section in sections
+            if section.unavailable_reason
+        ]
+
+        if self.schedule_service.find_conflicts(sections):
+            warnings.append(
+                "The saved plan still contains schedule conflicts."
+            )
+
+        return True, [
+            f"\"{plan['plan_name']}\" was saved. You can reopen it at "
+            "any time from Semester Plans."
+        ], warnings
 
     # ------------------------------------------------------------------
     # FR-10 / FR-11: Candidate section validation

@@ -1,0 +1,74 @@
+{# FR-13: Weekly time grid. Positions are calculated by
+   TimetableLayoutService; on small screens classes become a list. #}
+<section class="timetable-grid"
+         aria-label="Weekly timetable"
+         style="--planner-day-count: {{ timetable.days|length }}; --timetable-hours: {{ timetable.hour_count }};">
+
+    <div class="timetable-hours" aria-hidden="true">
+
+        <h3>Time</h3>
+
+        <div class="timetable-hours-body">
+            {% for hour in timetable.hours %}
+                <span>{{ hour }}</span>
+            {% endfor %}
+        </div>
+
+    </div>
+
+    {% for day in timetable.days %}
+
+        <div class="timetable-day">
+
+            <h3>{{ day.day }}</h3>
+
+            <div class="timetable-day-body">
+
+                {% for session in day.sessions %}
+
+                    <div class="planner-session color-{{ session.color_index }}{% if session.in_conflict %} conflict{% endif %}"
+                         style="--top: {{ session.top }}%; --height: {{ session.height }}%; --left: {{ session.left }}%; --width: {{ session.width }}%;"
+                         title="{{ session.course_code }} Section {{ session.section_number }}: {{ session.course_title }}, {{ session.start_time }}-{{ session.end_time }}{% if session.location %}, {{ session.location }}{% endif %}">
+
+                        <strong>{{ session.course_code }}</strong>
+
+                        {% if session.in_conflict %}
+                            <span class="planner-badge conflict">Conflict</span>
+                        {% elif session.is_unverified %}
+                            <span class="planner-badge unverified">Unverified</span>
+                        {% endif %}
+
+                        <span class="planner-session-time">
+                            {{ session.start_time }}&ndash;{{ session.end_time }}
+                        </span>
+
+                        <span>Section {{ session.section_number }}</span>
+
+                        {% if session.location %}
+                            <small>{{ session.location }}</small>
+                        {% endif %}
+
+                    </div>
+
+                {% else %}
+
+                    <p class="academic-muted planner-free-day">No classes</p>
+
+                {% endfor %}
+
+            </div>
+
+        </div>
+
+    {% endfor %}
+
+</section>
+
+<ul class="timetable-legend" aria-label="Courses in this timetable">
+    {% for course in timetable.courses %}
+        <li>
+            <span class="timetable-swatch color-{{ course.color_index }}"></span>
+            {{ course.course_code }} &mdash; {{ course.course_title }}
+        </li>
+    {% endfor %}
+</ul>

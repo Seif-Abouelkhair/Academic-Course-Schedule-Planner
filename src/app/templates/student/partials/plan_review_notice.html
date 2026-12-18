@@ -1,0 +1,36 @@
+{# FR-15: Saved selections that changed or became unavailable #}
+{% if review.flagged %}
+
+    <section class="academic-panel planner-review-panel"
+             aria-labelledby="plan-review-heading">
+
+        <h3 id="plan-review-heading">Review Your Plan</h3>
+
+        <p>
+            {{ review.flagged|length }} saved
+            section{{ '' if review.flagged|length == 1 else 's' }}
+            need{{ 's' if review.flagged|length == 1 else '' }}
+            your attention.
+        </p>
+
+        <ul class="planner-conflict-list">
+            {% for item in review.flagged %}
+                {% for issue in item.issues %}
+                    <li>
+                        <strong>{{ item.section.label }}:</strong>
+                        {{ issue.message }}
+                    </li>
+                {% endfor %}
+            {% endfor %}
+        </ul>
+
+        {% if review.has_changes %}
+            <p class="academic-muted">
+                Changes are compared with the details you last saved.
+                Save the plan to accept the current details.
+            </p>
+        {% endif %}
+
+    </section>
+
+{% endif %}

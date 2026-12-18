@@ -12,6 +12,8 @@ from ..services.academic_record_service import (
     AcademicRecordService
 )
 
+from ..services.graduation_service import GraduationService
+
 from ..utils.auth_decorators import (
     role_required,
     get_current_student_id
@@ -23,6 +25,24 @@ academic_progress_bp = Blueprint(
     __name__,
     url_prefix="/student"
 )
+
+
+# FR-22: Graduation progress overview
+@academic_progress_bp.route(
+    "/graduation-progress",
+    methods=["GET"]
+)
+@role_required("student")
+def graduation_progress():
+
+    student_id = get_current_student_id()
+
+    return render_template(
+        "student/graduation_progress.html",
+        graduation=GraduationService().get_graduation_progress(
+            student_id
+        )
+    )
 
 
 # FR-08: View completed courses

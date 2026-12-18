@@ -1,0 +1,106 @@
+{# FR-21: Semester GPA bars with the cumulative GPA as a reference line #}
+{% set trend = dashboard.gpa_trend %}
+
+{% if trend.error %}
+
+    <p>{{ trend.error }}</p>
+
+{% elif trend.semesters %}
+
+    <div class="gpa-chart">
+
+        <div class="gpa-chart-scale" aria-hidden="true">
+            <span>{{ "%.1f"|format(trend.maximum) }}</span>
+            <span>{{ "%.1f"|format(trend.maximum / 2) }}</span>
+            <span>0.0</span>
+        </div>
+
+        <div class="gpa-chart-main">
+
+            <div class="gpa-chart-plot">
+
+                {% if trend.cumulative_percentage is not none %}
+                    <div class="gpa-chart-reference"
+                         style="bottom: {{ trend.cumulative_percentage }}%;"></div>
+                {% endif %}
+
+                {% for semester in trend.semesters %}
+
+                    <div class="gpa-chart-column"
+                         title="{{ semester.term_name }}: GPA {{ '%.2f'|format(semester.gpa) if semester.gpa is not none else 'not available' }}, {{ semester.credit_hours }} graded credit hours">
+
+                        {% if semester.gpa is not none %}
+                            <strong>{{ "%.2f"|format(semester.gpa) }}</strong>
+                            <div class="gpa-chart-bar"
+                                 style="height: {{ semester.bar_percentage }}%;"></div>
+                        {% else %}
+                            <strong>N/A</strong>
+                        {% endif %}
+
+                    </div>
+
+                {% endfor %}
+
+            </div>
+
+            <div class="gpa-chart-labels" aria-hidden="true">
+                {% for semester in trend.semesters %}
+                    <span>{{ semester.term_name }}</span>
+                {% endfor %}
+            </div>
+
+        </div>
+
+    </div>
+
+    {% if dashboard.cumulative_gpa.gpa is not none %}
+        <p class="academic-muted gpa-chart-key">
+            <span class="gpa-chart-key-line"></span>
+            Cumulative GPA {{ "%.2f"|format(dashboard.cumulative_gpa.gpa) }}
+        </p>
+    {% endif %}
+
+    <div class="academic-table-wrapper">
+
+        <table class="academic-table">
+
+            <thead>
+                <tr>
+                    <th>Semester</th>
+                    <th>GPA</th>
+                    <th>Graded Credits</th>
+                    <th>Courses Passed</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for semester in trend.semesters %}
+                    <tr>
+                        <td>{{ semester.term_name }}</td>
+                        <td>
+                            {% if semester.gpa is not none %}
+                                {{ "%.2f"|format(semester.gpa) }}
+                            {% else %}
+                                Cannot be calculated yet
+                            {% endif %}
+                        </td>
+                        <td>{{ semester.credit_hours }}</td>
+                        <td>{{ semester.passed_courses }}</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+
+        </table>
+
+    </div>
+
+{% else %}
+
+    <div class="academic-empty-state">
+        <p>
+            Your GPA trend appears after you record completed
+            courses with grades.
+        </p>
+    </div>
+
+{% endif %}

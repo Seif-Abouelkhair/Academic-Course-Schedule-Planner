@@ -64,6 +64,24 @@ class Section:
             and self.available_seats <= 0
         )
 
+    # FR-14/FR-15: Why the section cannot currently be selected
+    @property
+    def unavailable_reason(self):
+
+        if not self.course_is_active:
+            return "The course is not currently offered."
+
+        if not self.is_active:
+            return "The section is no longer active."
+
+        if not self.seat_information_available:
+            return "Seat availability is not confirmed."
+
+        if self.is_full:
+            return "The section has no available seats."
+
+        return None
+
     # FR-12: A section without complete meetings is unverified
     @property
     def has_verified_meetings(self):

@@ -4,6 +4,8 @@ from ..models.meeting_time import WEEK_DAYS, format_minutes
 from ..models.section import Section
 from ..repositories.repository_factory import RepositoryFactory
 
+from .timetable_layout_service import TimetableLayoutService
+
 
 # Days always displayed in the weekly timetable (Egyptian work week).
 DEFAULT_TIMETABLE_DAYS = (
@@ -19,6 +21,11 @@ STATUS_CONFLICTS = "conflicts"
 STATUS_UNVERIFIED = "unverified"
 STATUS_CONFLICT_FREE = "conflict_free"
 
+ALTERNATIVE_SUITABLE = "suitable"
+ALTERNATIVE_UNVERIFIED = "unverified"
+ALTERNATIVE_CONFLICT = "conflict"
+ALTERNATIVE_UNAVAILABLE = "unavailable"
+
 
 class ScheduleService:
     """FR-12: Reusable schedule conflict detection.
@@ -27,12 +34,14 @@ class ScheduleService:
     (semester plans, timetable generation, alternative sections).
     """
 
-    def __init__(self, section_repository=None):
+    def __init__(self, section_repository=None, layout_service=None):
 
         self.section_repository = (
             section_repository
             or RepositoryFactory.create_section_repository()
         )
+
+        self.layout_service = layout_service or TimetableLayoutService()
 
     # ------------------------------------------------------------------
     # Loading
@@ -243,12 +252,84 @@ class ScheduleService:
         }
 
     # ------------------------------------------------------------------
+    # Alternative sections
+    # ------------------------------------------------------------------
+
+    # FR-14: Can this section be used beside the other planned sections?
+    def evaluate_alternative(self, candidate, other_sections):
+        """Returns (status, message) for one possible alternative."""
+
+        if candidate.unavailable_reason:
+            return ALTERNATIVE_UNAVAILABLE, candidate.unavailable_reason
+
+        conflicts = self.find_conflicts_with(candidate, other_sections)
+
+        if conflicts:
+            return ALTERNATIVE_CONFLICT, conflicts[0]["message"]
+
+        if not candidate.has_verified_meetings:
+            return ALTERNATIVE_UNVERIFIED, (
+                "Meeting times are missing or incomplete."
+            )
+
+        unverified = self.get_unverified_sections(other_sections)
+
+        # A missing time elsewhere could still hide a conflict.
+        if unverified:
+            return ALTERNATIVE_UNVERIFIED, (
+                "Cannot be fully checked because meeting times are "
+                "missing for "
+                + ", ".join(section.label for section in unverified)
+                + "."
+            )
+
+        return ALTERNATIVE_SUITABLE, "Fits your other planned sections."
+
+    # FR-14: Other sections of the same course, grouped by suitability
+    def suggest_alternatives(self, section, candidates, other_sections):
+
+        result = {"suitable": [], "unverified": [], "excluded": []}
+
+        for candidate in candidates:
+
+            if (
+                candidate.section_id == section.section_id
+                or candidate.course_id != section.course_id
+                or candidate.term_id != section.term_id
+            ):
+                continue
+
+            status, message = self.evaluate_alternative(
+                candidate,
+                other_sections
+            )
+
+            group = (
+                status
+                if status in (ALTERNATIVE_SUITABLE, ALTERNATIVE_UNVERIFIED)
+                else "excluded"
+            )
+
+            result[group].append({
+                "section": candidate,
+                "status": status,
+                "message": message
+            })
+
+        return result
+
+    # ------------------------------------------------------------------
     # Weekly timetable
     # ------------------------------------------------------------------
 
+    # FR-13: Weekly time grid with conflicts and unverified sections
     def build_weekly_timetable(self, sections, analysis=None):
 
         analysis = analysis or self.analyze(sections)
+
+        colors = self.layout_service.assign_colors(
+            section.course_id for section in sections
+        )
 
         sessions_by_day = defaultdict(list)
 
@@ -269,29 +350,43 @@ class ScheduleService:
                     "start_time": meeting.start_label,
                     "end_time": meeting.end_label,
                     "start_minutes": meeting.start_minutes,
+                    "end_minutes": meeting.end_minutes,
                     "in_conflict": (
                         section.section_id
                         in analysis["conflicting_section_ids"]
                     ),
-                    "color_index": section.course_id % 8
+                    "is_unverified": (
+                        section.section_id
+                        in analysis["unverified_section_ids"]
+                    ),
+                    "color_index": colors[section.course_id]
                 })
 
         days = [
-            day
+            {
+                "day": day,
+                "sessions": sorted(
+                    sessions_by_day.get(day, []),
+                    key=lambda session: session["start_minutes"]
+                )
+            }
             for day in WEEK_DAYS
             if day in DEFAULT_TIMETABLE_DAYS or sessions_by_day.get(day)
         ]
 
+        grid = self.layout_service.apply(days)
+
         return {
-            "days": [
+            "days": days,
+            "hours": grid["hours"],
+            "hour_count": grid["hour_count"],
+            "courses": [
                 {
-                    "day": day,
-                    "sessions": sorted(
-                        sessions_by_day.get(day, []),
-                        key=lambda session: session["start_minutes"]
-                    )
+                    "course_code": section.course_code,
+                    "course_title": section.course_title,
+                    "color_index": colors[section.course_id]
                 }
-                for day in days
+                for section in sections
             ],
             "unverified_sections": analysis["unverified_sections"]
         }

@@ -172,6 +172,12 @@ CREATE TABLE IF NOT EXISTS PlannedSections (
     section_id INT NOT NULL,
     added_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
 
+    -- FR-15: Section details when the student last saved the plan
+    reviewed_at TIMESTAMP NULL DEFAULT NULL,
+    reviewed_capacity INT DEFAULT NULL,
+    reviewed_available_seats INT DEFAULT NULL,
+    reviewed_meetings VARCHAR(1024) DEFAULT NULL,
+
     PRIMARY KEY (plan_id, section_id),
 
     FOREIGN KEY (plan_id)

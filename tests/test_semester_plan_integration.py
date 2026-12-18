@@ -1,4 +1,5 @@
 import re
+from datetime import date
 
 import pytest
 
@@ -205,6 +206,18 @@ def restore_planner_data(app):
             "WHERE section_id = %s",
             (row["is_active"], row["available_seats"], row["section_id"])
         )
+
+
+# The seed data plans for Fall 2026. A fixed date keeps these tests
+# passing after that term ends.
+@pytest.fixture(autouse=True)
+def planning_date(monkeypatch):
+
+    monkeypatch.setattr(
+        semester_plan_service.SemesterPlanService,
+        "_today",
+        staticmethod(lambda: date(2026, 12, 5))
+    )
 
 
 @pytest.fixture

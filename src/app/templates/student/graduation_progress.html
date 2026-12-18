@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Graduation Progress | Academic Planner</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/academic_records.css') }}">
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/dashboard.css') }}">
+</head>
+
+<body>
+
+    <header>
+        <h1>Academic Course & Schedule Planner</h1>
+    </header>
+
+    <main class="academic-page">
+
+        <div class="academic-page-heading">
+
+            <div>
+                <h2>Graduation Progress</h2>
+
+                {% if not graduation.error %}
+                    <p>{{ graduation.progress.program_name }}</p>
+                {% endif %}
+            </div>
+
+            <a class="academic-button secondary"
+               href="{{ url_for('home.student_dashboard') }}">
+                Back to Dashboard
+            </a>
+
+        </div>
+
+        <div class="academic-notice">{{ graduation.disclaimer }}</div>
+
+        {% if graduation.error %}
+
+            <div class="academic-alert error">{{ graduation.error }}</div>
+
+        {% else %}
+
+            {% set progress = graduation.progress %}
+
+            <section class="academic-stat-grid">
+
+                <div class="academic-stat-card">
+                    <span>Required Credits</span>
+                    <strong>{{ progress.required_credit_hours }}</strong>
+                    <small>For your program</small>
+                </div>
+
+                <div class="academic-stat-card">
+                    <span>Earned Credits</span>
+                    <strong>{{ progress.earned_credit_hours }}</strong>
+                    <small>From {{ progress.completed_courses }} passed courses</small>
+                </div>
+
+                <div class="academic-stat-card">
+                    <span>Remaining Credits</span>
+                    <strong>
+                        {{ progress.remaining_credit_hours
+                           if progress.remaining_credit_hours is not none
+                           else 'N/A' }}
+                    </strong>
+                    <small>Estimated</small>
+                </div>
+
+                <div class="academic-stat-card">
+                    <span>Requirements Completed</span>
+                    <strong>
+                        {{ graduation.completed_requirements }}
+                        / {{ graduation.requirements|length }}
+                    </strong>
+                    <small>Degree requirement groups</small>
+                </div>
+
+            </section>
+
+            {% if progress.progress_percentage is not none %}
+
+                <section class="academic-panel">
+
+                    <h3>Overall Progress</h3>
+
+                    <div class="progress-information">
+                        <span>
+                            {{ progress.earned_credit_hours }} /
+                            {{ progress.required_credit_hours }} credit hours
+                        </span>
+                        <strong>{{ "%.2f"|format(progress.progress_percentage) }}%</strong>
+                    </div>
+
+                    <progress class="academic-progress-bar"
+                              value="{{ progress.progress_percentage }}"
+                              max="100"
+                              aria-label="Overall graduation progress">
+                    </progress>
+
+                    <p class="academic-muted">
+                        {{ progress.credit_policy }}
+                        Failed courses earn no credits.
+                    </p>
+
+                </section>
+
+            {% endif %}
+
+            {% for warning in graduation.warnings %}
+                <div class="academic-alert dashboard-warning">{{ warning }}</div>
+            {% endfor %}
+
+            {% for requirement in graduation.requirements %}
+
+                <section class="academic-panel">
+
+                    <div class="requirement-heading">
+
+                        <h3>{{ requirement.requirement_name }}</h3>
+
+                        <span class="requirement-status {{ requirement.status }}">
+                            {% if requirement.status == 'completed' %}
+                                Completed
+                            {% elif requirement.status == 'in_progress' %}
+                                In progress
+                            {% elif requirement.status == 'not_configured' %}
+                                Course list not configured
+                            {% else %}
+                                Not started
+                            {% endif %}
+                        </span>
+
+                    </div>
+
+                    <div class="progress-information">
+                        <span>
+                            {{ requirement.earned_credit_hours }} /
+                            {{ requirement.required_credit_hours }} credit hours
+                        </span>
+                        <span>{{ requirement.remaining_credit_hours }} remaining</span>
+                    </div>
+
+                    <progress class="academic-progress-bar"
+                              value="{{ requirement.progress_percentage }}"
+                              max="100"
+                              aria-label="{{ requirement.requirement_name }} progress">
+                    </progress>
+
+                    <div class="requirement-columns">
+
+                        {% if requirement.completed_courses %}
+                            <div>
+                                <h4>Completed Courses</h4>
+                                <ul class="requirement-courses">
+                                    {% for course in requirement.completed_courses %}
+                                        <li>
+                                            <strong>{{ course.course_code }}</strong>
+                                            {{ course.course_title }}
+                                            <small>({{ course.earned_credit_hours }} credits)</small>
+                                        </li>
+                                    {% endfor %}
+                                </ul>
+                            </div>
+                        {% endif %}
+
+                        {% if requirement.remaining_courses %}
+                            <div>
+                                <h4>Courses Still to Complete</h4>
+                                <ul class="requirement-courses">
+                                    {% for course in requirement.remaining_courses %}
+                                        <li>
+                                            {% if course.is_active %}
+                                                <a href="{{ url_for('course.details', course_id=course.course_id) }}"><strong>{{ course.course_code }}</strong></a>
+                                            {% else %}
+                                                <strong>{{ course.course_code }}</strong>
+                                            {% endif %}
+                                            {{ course.course_title }}
+                                            <small>
+                                                ({{ course.credit_hours }} credits{% if course.status == 'failed' %}, not passed yet{% elif course.status == 'unverified' %}, record needs verification{% endif %}{% if not course.is_active %}, not currently offered{% endif %})
+                                            </small>
+                                        </li>
+                                    {% endfor %}
+                                </ul>
+                            </div>
+                        {% endif %}
+
+                    </div>
+
+                    {% if requirement.unlisted_credit_hours %}
+                        <p class="academic-muted">
+                            {{ requirement.unlisted_credit_hours }} of the
+                            required credit hours have no courses configured
+                            in the system. Ask your academic advisor which
+                            courses count.
+                        </p>
+                    {% endif %}
+
+                </section>
+
+            {% endfor %}
+
+            {% if graduation.unlinked_courses %}
+
+                <section class="academic-panel">
+
+                    <h3>Other Completed Courses</h3>
+
+                    <p class="academic-muted">
+                        These courses count toward your total credit hours
+                        but are not linked to a degree requirement.
+                    </p>
+
+                    <ul class="requirement-courses">
+                        {% for course in graduation.unlinked_courses %}
+                            <li>
+                                <strong>{{ course.course_code }}</strong>
+                                {{ course.course_title }}
+                                <small>({{ course.earned_credit_hours }} credits)</small>
+                            </li>
+                        {% endfor %}
+                    </ul>
+
+                </section>
+
+            {% endif %}
+
+        {% endif %}
+
+    </main>
+
+</body>
+</html>

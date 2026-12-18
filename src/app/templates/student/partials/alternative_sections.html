@@ -1,0 +1,152 @@
+{# FR-14: Alternatives to one conflicting or unavailable section #}
+{% macro alternative_panel(suggestion, plan, requested=false) %}
+
+    <article class="planner-alternative">
+
+        <h4>
+            {% if requested %}
+                {{ suggestion.section.label }} was not selected
+            {% else %}
+                {{ suggestion.section.label }}
+            {% endif %}
+            <small>{{ suggestion.section.course_title }}</small>
+        </h4>
+
+        {# A refused request already shows its reasons as messages #}
+        {% if not requested %}
+            <ul class="planner-conflict-list">
+                {% for reason in suggestion.reasons %}
+                    <li>{{ reason }}</li>
+                {% endfor %}
+            </ul>
+        {% endif %}
+
+        {% if suggestion.message %}
+            <p class="planner-alternative-message">{{ suggestion.message }}</p>
+        {% endif %}
+
+        {% set options = suggestion.suitable + suggestion.unverified %}
+
+        {% if options %}
+
+            <div class="academic-table-wrapper">
+
+                <table class="academic-table">
+
+                    <thead>
+                        <tr>
+                            <th>Alternative</th>
+                            <th>Meetings and Location</th>
+                            <th>Seats</th>
+                            <th>Schedule Check</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+
+                        {% for option in options %}
+
+                            <tr>
+
+                                <td>
+                                    <strong>Section {{ option.section.section_number }}</strong><br>
+                                    <small>{{ option.section.instructor or 'Instructor not available' }}</small>
+                                </td>
+
+                                <td>
+                                    {% for meeting in option.section.meetings %}
+                                        <div class="planner-meeting">
+                                            {{ meeting.day_of_week or '?' }}
+                                            {{ meeting.start_label }}&ndash;{{ meeting.end_label }}
+                                            <small>({{ meeting.location or 'location not available' }})</small>
+                                        </div>
+                                    {% else %}
+                                        <span class="academic-muted">No meeting times</span>
+                                    {% endfor %}
+                                </td>
+
+                                <td>{{ option.section.available_seats }} / {{ option.section.capacity }}</td>
+
+                                <td>
+                                    {% if option.status == 'suitable' %}
+                                        <span class="planner-badge ok">No conflict</span>
+                                    {% else %}
+                                        <span class="planner-badge unverified">Unverified</span>
+                                        <br><small>{{ option.message }}</small>
+                                    {% endif %}
+                                </td>
+
+                                <td>
+
+                                    {% if suggestion.replace_section_id %}
+
+                                        <form method="POST"
+                                              class="planner-inline-form"
+                                              action="{{ url_for('semester_plans.replace_section', plan_id=plan.plan_id, section_id=suggestion.replace_section_id) }}">
+
+                                            <input type="hidden"
+                                                   name="csrf_token"
+                                                   value="{{ csrf_token() }}">
+
+                                            <input type="hidden"
+                                                   name="new_section_id"
+                                                   value="{{ option.section.section_id }}">
+
+                                            <button type="submit"
+                                                    class="academic-button primary">
+                                                Switch to Section {{ option.section.section_number }}
+                                            </button>
+
+                                        </form>
+
+                                    {% else %}
+
+                                        <form method="POST"
+                                              class="planner-inline-form"
+                                              action="{{ url_for('semester_plans.add_section', plan_id=plan.plan_id) }}">
+
+                                            <input type="hidden"
+                                                   name="csrf_token"
+                                                   value="{{ csrf_token() }}">
+
+                                            <input type="hidden"
+                                                   name="section_id"
+                                                   value="{{ option.section.section_id }}">
+
+                                            <button type="submit"
+                                                    class="academic-button primary">
+                                                Add Section {{ option.section.section_number }}
+                                            </button>
+
+                                        </form>
+
+                                    {% endif %}
+
+                                </td>
+
+                            </tr>
+
+                        {% endfor %}
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+        {% endif %}
+
+        {% if suggestion.excluded %}
+            <p class="academic-muted">
+                Not suggested:
+                {% for option in suggestion.excluded %}
+                    Section {{ option.section.section_number }} &mdash;
+                    {{ option.message }}
+                {% endfor %}
+            </p>
+        {% endif %}
+
+    </article>
+
+{% endmacro %}
