@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Temporarily Unavailable | Academic Planner</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <header>
+        <h1>Academic Course & Schedule Planner</h1>
+    </header>
+    <main class="error-page">
+        <div class="error-card">
+            <div class="error-code">503</div>
+            <h2>Service Temporarily Unavailable</h2>
+            <p>The academic database is temporarily unavailable. Please try again shortly.</p>
+            <p>If you were saving changes, reopen your record before submitting again.</p>
+            <div class="home-actions">
+                <a class="btn-primary" href="{{ url_for('home.index') }}">Back to Home</a>
+            </div>
+        </div>
+    </main>
+</body>
+</html>

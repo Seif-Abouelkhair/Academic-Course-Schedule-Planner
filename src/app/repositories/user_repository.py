@@ -28,10 +28,13 @@ class UserRepository(BaseRepository):
                 s.student_id,
                 s.user_id,
                 s.program_id,
-                s.student_number
+                s.student_number,
+                p.program_name
             FROM Students AS s
             INNER JOIN Users AS u
                 ON s.user_id = u.user_id
+            INNER JOIN AcademicPrograms AS p
+                ON s.program_id = p.program_id
             WHERE s.user_id = %s
                 AND u.role = 'student'
         """

@@ -3,12 +3,26 @@ import os
 from flask import Flask, render_template, request
 from dotenv import load_dotenv
 from flask_wtf.csrf import CSRFProtect
+from mysql.connector import Error as MySQLError, errorcode
 
 from . import database
 
 load_dotenv()
 
 csrf = CSRFProtect()
+
+# NFR-08: Only connection/availability failures receive the retry response.
+DATABASE_UNAVAILABLE_CODES = frozenset({
+    errorcode.CR_CONNECTION_ERROR,
+    errorcode.CR_CONN_HOST_ERROR,
+    errorcode.CR_UNKNOWN_HOST,
+    errorcode.CR_SERVER_GONE_ERROR,
+    errorcode.CR_SERVER_LOST,
+    errorcode.CR_SERVER_LOST_EXTENDED,
+    errorcode.ER_CON_COUNT_ERROR,
+    errorcode.ER_BAD_HOST_ERROR,
+    errorcode.ER_SERVER_SHUTDOWN,
+})
 
 
 def create_app():
@@ -68,6 +82,17 @@ def create_app():
     def forbidden(error):
 
         return render_template("errors/403.html"), 403
+
+    # NFR-08: Provide understandable feedback without exposing database details.
+    @app.errorhandler(MySQLError)
+    def database_unavailable(error):
+
+        if error.errno not in DATABASE_UNAVAILABLE_CODES:
+            # Do not misclassify constraint violations or programming errors.
+            raise error
+
+        app.logger.warning("Database temporarily unavailable (code %s).", error.errno)
+        return render_template("errors/503.html"), 503, {"Retry-After": "30"}
 
     # FR-03: Prevent caching of dynamic responses
     @app.after_request
