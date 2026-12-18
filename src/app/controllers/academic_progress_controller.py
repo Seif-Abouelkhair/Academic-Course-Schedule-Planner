@@ -13,6 +13,7 @@ from ..services.academic_record_service import (
 )
 
 from ..services.graduation_service import GraduationService
+from ..services.prerequisite_summary_service import PrerequisiteSummaryService
 
 from ..utils.auth_decorators import (
     role_required,
@@ -61,9 +62,15 @@ def completed_courses():
         student_id
     )
 
+    selection = service.get_semester_selection(student_id, request.args.get("term_id"))
+    prerequisite_summary = PrerequisiteSummaryService().summarize(
+        student_id, summary["progress"].get("program_id"), summary["records"]
+    )
     return render_template(
         "student/completed_courses.html",
-        summary=summary
+        summary=summary,
+        selection=selection,
+        prerequisite_summary=prerequisite_summary
     )
 
 

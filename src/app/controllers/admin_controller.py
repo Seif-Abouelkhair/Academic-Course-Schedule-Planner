@@ -1,7 +1,12 @@
-from flask import Blueprint, abort, flash, redirect, render_template, request, url_for
+from flask import Blueprint, abort, flash, g, redirect, render_template, request, url_for
 
+from ..services.admin_report_service import AdminReportService
 from ..services.admin_course_service import AdminCourseService, CourseAdminError, CourseNotFound
 from ..services.admin_section_service import AdminSectionService, SectionAdminError, SectionNotFound
+from ..services.admin_prerequisite_service import AdminPrerequisiteService
+from ..services.grading_rule_service import GradingRuleService
+from ..services.academic_rule_errors import AcademicRuleError, AcademicRuleNotFound
+from ..repositories.audit_repository import AuditRepository
 from ..utils.auth_decorators import role_required
 
 admin_bp = Blueprint("admin", __name__, url_prefix="/admin")
@@ -139,3 +144,126 @@ def new_section():
 @role_required("admin")
 def edit_section(section_id):
     return _section_form(section_id)
+
+
+@admin_bp.get("/prerequisites")
+@role_required("admin")
+def prerequisites():
+    service = AdminPrerequisiteService()
+    return render_template("admin/prerequisites.html", relationships=service.repository.relationships(),
+                           **service.options())
+
+
+@admin_bp.post("/prerequisites")
+@role_required("admin")
+def create_prerequisite():
+    try:
+        AdminPrerequisiteService().save(
+            g.current_admin["admin_id"], request.form.get("course_id"),
+            request.form.get("prerequisite_id"), request.form.get("minimum_grade"),
+            "1", create=True,
+        )
+    except AcademicRuleError as exc:
+        flash(str(exc), "error")
+    else:
+        flash("Prerequisite created.", "success")
+    return redirect(url_for("admin.prerequisites"))
+
+
+@admin_bp.post("/prerequisites/<int:course_id>/<int:prerequisite_id>")
+@role_required("admin")
+def update_prerequisite(course_id, prerequisite_id):
+    try:
+        AdminPrerequisiteService().save(
+            g.current_admin["admin_id"], course_id, prerequisite_id,
+            request.form.get("minimum_grade"), request.form.get("is_active"), create=False,
+        )
+    except AcademicRuleNotFound:
+        abort(404)
+    except AcademicRuleError as exc:
+        flash(str(exc), "error")
+    else:
+        flash("Prerequisite updated.", "success")
+    return redirect(url_for("admin.prerequisites"))
+
+
+@admin_bp.get("/grading-rules")
+@role_required("admin")
+def grading_rules():
+    service = GradingRuleService()
+    return render_template("admin/grading_rules.html", scales=service.repository.scales(),
+                           policies=service.POLICIES)
+
+
+def _grading_form(scale_id=None):
+    service = GradingRuleService()
+    try:
+        scale, entries = service.get(scale_id) if scale_id is not None else (
+            {"repeat_policy": "all_attempts", "is_active": 0}, []
+        )
+    except AcademicRuleNotFound:
+        abort(404)
+    error = None
+    if request.method == "POST":
+        keys = ("letter_grade", "grade_points", "min_percentage", "max_percentage",
+                "include_in_gpa", "earns_credit")
+        columns = [request.form.getlist(key) for key in keys]
+        try:
+            if len({len(column) for column in columns}) != 1:
+                raise AcademicRuleError("Incomplete grade definitions.")
+            entries = [dict(zip(keys, row)) for row in zip(*columns)]
+            service.save(g.current_admin["admin_id"], request.form, entries, scale_id)
+        except AcademicRuleNotFound:
+            abort(404)
+        except AcademicRuleError as exc:
+            error = str(exc)
+            scale.update({key: request.form.get(key, "") for key in (
+                "scale_name", "description", "repeat_policy"
+            )})
+        else:
+            flash("Grading scale saved.", "success")
+            return redirect(url_for("admin.grading_rules"))
+    return render_template("admin/grading_form.html", scale=scale, entries=entries,
+                           scale_id=scale_id, policies=service.POLICIES, error=error), (400 if error else 200)
+
+
+@admin_bp.route("/grading-rules/new", methods=["GET", "POST"])
+@role_required("admin")
+def new_grading_scale():
+    return _grading_form()
+
+
+@admin_bp.route("/grading-rules/<int:scale_id>/edit", methods=["GET", "POST"])
+@role_required("admin")
+def edit_grading_scale(scale_id):
+    return _grading_form(scale_id)
+
+
+@admin_bp.post("/grading-rules/<int:scale_id>/activate")
+@role_required("admin")
+def activate_grading_scale(scale_id):
+    try:
+        GradingRuleService().activate(g.current_admin["admin_id"], scale_id,
+                                      request.form.get("confirm"))
+    except AcademicRuleNotFound:
+        abort(404)
+    except AcademicRuleError as exc:
+        flash(str(exc), "error")
+    else:
+        flash("Grading scale activated.", "success")
+    return redirect(url_for("admin.grading_rules"))
+
+
+@admin_bp.get("/academic-rule-audit")
+@role_required("admin")
+def academic_rule_audit():
+    return render_template("admin/academic_rule_audit.html", rows=AuditRepository().recent())
+
+
+@admin_bp.get("/reports")
+@role_required("admin")
+def reports():
+    report = AdminReportService().generate(
+        request.args.get("report", "offerings"), request.args.get("term_id", "")
+    )
+    return render_template("admin/reports.html", **report), (400 if report["error"] else 200)

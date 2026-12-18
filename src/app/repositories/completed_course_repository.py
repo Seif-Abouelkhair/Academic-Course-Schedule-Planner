@@ -20,12 +20,19 @@ class CompletedCourseRepository(BaseRepository):
                 c.credit_hours,
                 t.term_name,
                 t.start_date,
-                t.end_date
+                t.end_date,
+                ge.earns_credit AS configured_earns_credit
             FROM CompletedCourses AS cc
             INNER JOIN Courses AS c
                 ON cc.course_id = c.course_id
             INNER JOIN AcademicTerms AS t
                 ON cc.term_id = t.term_id
+            LEFT JOIN GradeScaleEntries AS ge
+                ON ge.scale_id = (
+                    SELECT CASE WHEN COUNT(*) = 1 THEN MIN(scale_id) ELSE NULL END
+                    FROM GradeScales WHERE is_active = 1
+                )
+                AND ge.letter_grade = UPPER(TRIM(cc.grade))
             WHERE cc.student_id = %s
             ORDER BY
                 t.start_date DESC,
@@ -162,22 +169,25 @@ class CompletedCourseRepository(BaseRepository):
         return self.fetch_one(query, (term_id,))
 
     # Retrieve active grading scales
-    def get_active_grade_scales(self):
+    def get_active_grade_scales(self, lock=False):
 
         query = """
             SELECT
                 scale_id,
                 scale_name,
-                description
+                description,
+                repeat_policy
             FROM GradeScales
             WHERE is_active = 1
             ORDER BY scale_id ASC
         """
+        if lock:
+            query += " FOR SHARE"
 
         return self.fetch_all(query)
 
     # Retrieve grades from a configured grading scale
-    def get_grade_entries(self, scale_id):
+    def get_grade_entries(self, scale_id, lock=False):
 
         query = """
             SELECT
@@ -186,13 +196,17 @@ class CompletedCourseRepository(BaseRepository):
                 letter_grade,
                 grade_points,
                 min_percentage,
-                max_percentage
+                max_percentage,
+                include_in_gpa,
+                earns_credit
             FROM GradeScaleEntries
             WHERE scale_id = %s
             ORDER BY
                 grade_points DESC,
                 min_percentage DESC
         """
+        if lock:
+            query += " FOR SHARE"
 
         return self.fetch_all(query, (scale_id,))
 

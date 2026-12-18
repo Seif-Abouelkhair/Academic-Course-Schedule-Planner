@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Manage Courses | Academic Planner</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/academic_records.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/course_catalog.css') }}">
+</head>
+<body>
+<header><h1>Academic Course & Schedule Planner</h1></header>
+<main class="academic-page">
+    <div class="academic-page-heading">
+        <h2>Manage Courses</h2>
+        <a class="academic-button secondary" href="{{ url_for('home.admin_dashboard') }}">Dashboard</a>
+        <a class="academic-button primary" href="{{ url_for('admin.new_course') }}">Create Course</a>
+    </div>
+    {% for category, message in get_flashed_messages(with_categories=true) %}
+        <div class="academic-alert {{ category }}">{{ message }}</div>
+    {% endfor %}
+    <section class="academic-panel">
+        <form class="catalog-filters" method="GET" action="{{ url_for('admin.courses') }}">
+            <div class="catalog-field">
+                <label for="q">Search courses</label>
+                <input id="q" name="q" maxlength="150" value="{{ filters.q }}">
+            </div>
+            <button class="academic-button primary" type="submit">Search</button>
+            <a class="academic-button secondary" href="{{ url_for('admin.courses') }}">Clear</a>
+        </form>
+        {% for error in errors %}<p class="academic-alert error">{{ error }}</p>{% endfor %}
+        <div class="academic-table-wrapper">
+            <table class="academic-table">
+                <thead><tr><th>Code</th><th>Title</th><th>Department</th><th>Credits</th><th>Status</th><th>Actions</th></tr></thead>
+                <tbody>
+                {% for course in courses %}
+                    <tr>
+                        <td>{{ course.course_code }}</td><td>{{ course.course_title }}</td>
+                        <td>{{ course.department }}</td><td>{{ course.credit_hours }}</td>
+                        <td>{{ 'Active' if course.is_active else 'Inactive' }}</td>
+                        <td><a href="{{ url_for('admin.edit_course', course_id=course.course_id) }}">Edit</a></td>
+                    </tr>
+                {% else %}
+                    <tr><td colspan="6">No matching courses found.</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        <div class="catalog-actions">
+            {% if page > 1 %}<a href="{{ url_for('admin.courses', q=filters.q, page=page-1) }}">Previous</a>{% endif %}
+            <span>Page {{ page }} of {{ total_pages }}</span>
+            {% if page < total_pages %}<a href="{{ url_for('admin.courses', q=filters.q, page=page+1) }}">Next</a>{% endif %}
+        </div>
+    </section>
+</main>
+</body>
+</html>

@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ 'Edit' if edit else 'Create' }} Course | Academic Planner</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/academic_records.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/course_catalog.css') }}">
+</head>
+<body>
+<header><h1>Academic Course & Schedule Planner</h1></header>
+<main class="academic-page">
+    <div class="academic-page-heading">
+        <h2>{{ 'Edit' if edit else 'Create' }} Course</h2>
+        <a class="academic-button secondary" href="{{ url_for('admin.courses') }}">Manage Courses</a>
+    </div>
+    {% for category, message in get_flashed_messages(with_categories=true) %}
+        <div class="academic-alert {{ category }}">{{ message }}</div>
+    {% endfor %}
+    {% if error %}<div class="academic-alert error">{{ error }}</div>{% endif %}
+    <section class="academic-panel">
+        <form class="catalog-filters" method="POST">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="catalog-field"><label for="course_code">Course code</label>
+                <input id="course_code" name="course_code" value="{{ course.get('course_code','') }}" maxlength="20" required></div>
+            <div class="catalog-field"><label for="course_title">Title</label>
+                <input id="course_title" name="course_title" value="{{ course.get('course_title','') }}" maxlength="150" required></div>
+            <div class="catalog-field"><label for="department">Department</label>
+                <input id="department" name="department" value="{{ course.get('department','') }}" maxlength="100" required></div>
+            <div class="catalog-field"><label for="credit_hours">Credit hours</label>
+                <input id="credit_hours" name="credit_hours" type="number" min="1" max="2147483647" step="1" value="{{ course.get('credit_hours','') }}" required></div>
+            <div class="catalog-field"><label for="description">Description</label>
+                <textarea id="description" name="description">{{ course.get('description') or '' }}</textarea></div>
+            <button class="academic-button primary" type="submit">Save Course</button>
+        </form>
+    </section>
+    {% if edit %}
+        <section class="academic-panel">
+            <h3>Course status: {{ 'Active' if course.is_active else 'Inactive' }}</h3>
+            <form method="POST" action="{{ url_for('admin.course_status', course_id=course.course_id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                {% if course.is_active %}
+                    <input type="hidden" name="action" value="deactivate">
+                    <label><input type="checkbox" name="confirm" value="yes" required> Confirm deactivation</label>
+                    <button class="academic-button danger" type="submit">Deactivate Course</button>
+                {% else %}
+                    <input type="hidden" name="action" value="activate">
+                    <button class="academic-button primary" type="submit">Activate Course</button>
+                {% endif %}
+            </form>
+        </section>
+        <section class="academic-panel">
+            <h3>Delete course</h3>
+            <p>Courses referenced by other records cannot be deleted.</p>
+            <form method="POST" action="{{ url_for('admin.delete_course', course_id=course.course_id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <label><input type="checkbox" name="confirm" value="yes" required> Confirm permanent deletion</label>
+                <button class="academic-button danger" type="submit">Delete Course</button>
+            </form>
+        </section>
+    {% endif %}
+</main>
+</body>
+</html>

@@ -60,6 +60,9 @@ def create_app():
     from .controllers.semester_plan_controller import semester_plan_bp
     app.register_blueprint(semester_plan_bp)
 
+    from .controllers.admin_controller import admin_bp
+    app.register_blueprint(admin_bp)
+
     # FR-03: Access Denied error handler
     @app.errorhandler(403)
     def forbidden(error):

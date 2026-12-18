@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Configure Grading Scale | Academic Planner</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/academic_records.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/course_catalog.css') }}">
+</head><body>
+<header><h1>Academic Course & Schedule Planner</h1></header><main class="academic-page">
+<div class="academic-page-heading"><h2>{{ 'Edit' if scale_id else 'Create' }} Grading Scale</h2>
+<a class="academic-button secondary" href="{{ url_for('admin.grading_rules') }}">Grading Rules</a></div>
+{% if error %}<div class="academic-alert error">{{ error }}</div>{% endif %}
+<form method="POST">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+<section class="academic-panel"><div class="catalog-filters">
+<div class="catalog-field"><label for="scale_name">Scale name</label><input id="scale_name" name="scale_name" required maxlength="100" value="{{ scale.get('scale_name','') }}"></div>
+<div class="catalog-field"><label for="description">Description</label><textarea id="description" name="description">{{ scale.get('description') or '' }}</textarea></div>
+<div class="catalog-field"><label for="repeat_policy">Cumulative GPA repeat policy</label><select id="repeat_policy" name="repeat_policy">
+{% for key,label in policies.items() %}<option value="{{ key }}" {% if key==scale.repeat_policy %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></div></div>
+</section>
+{% macro grade_row(entry) %}
+<div class="catalog-filters grade-row">
+<div class="catalog-field"><label>Grade</label><input name="letter_grade" required maxlength="10" value="{{ entry.get('letter_grade','') }}"></div>
+<div class="catalog-field"><label>Points</label><input name="grade_points" type="number" min="0" max="99.99" step=".01" required value="{{ entry.get('grade_points','') }}"></div>
+<div class="catalog-field"><label>Minimum %</label><input name="min_percentage" type="number" min="0" max="100" step=".01" required value="{{ entry.get('min_percentage','') }}"></div>
+<div class="catalog-field"><label>Maximum %</label><input name="max_percentage" type="number" min="0" max="100" step=".01" required value="{{ entry.get('max_percentage','') }}"></div>
+<div class="catalog-field"><label>Include in GPA</label><select name="include_in_gpa"><option value="1" {% if entry.get('include_in_gpa',1)|string=='1' %}selected{% endif %}>Yes</option><option value="0" {% if entry.get('include_in_gpa',1)|string=='0' %}selected{% endif %}>No</option></select></div>
+<div class="catalog-field"><label>Earns credits</label><select name="earns_credit"><option value="1" {% if entry.get('earns_credit',1)|string=='1' %}selected{% endif %}>Yes</option><option value="0" {% if entry.get('earns_credit',1)|string=='0' %}selected{% endif %}>No</option></select></div>
+<button type="button" class="academic-button secondary remove-grade">Remove</button></div>
+{% endmacro %}
+<section class="academic-panel"><h3>Grade definitions</h3><div id="grades">{% for entry in entries %}{{ grade_row(entry) }}{% endfor %}</div>
+<template id="grade-template">{{ grade_row({}) }}</template>
+<button type="button" class="academic-button secondary" id="add-grade">Add grade</button></section>
+<button type="submit" class="academic-button primary">Save Grading Scale</button></form>
+{% if scale_id and not scale.is_active %}
+<section class="academic-panel"><h3>Activate this scale</h3>
+<form method="POST" action="{{ url_for('admin.activate_grading_scale', scale_id=scale_id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+<label><input type="checkbox" name="confirm" value="yes" required> Confirm replacing the current active scale</label>
+<button type="submit" class="academic-button primary">Activate</button></form></section>{% endif %}
+</main><script>
+const grades = document.getElementById('grades');
+document.getElementById('add-grade').addEventListener('click', () => grades.append(document.getElementById('grade-template').content.cloneNode(true)));
+grades.addEventListener('click', event => { if (event.target.classList.contains('remove-grade')) event.target.closest('.grade-row').remove(); });
+if (!grades.children.length) document.getElementById('add-grade').click();
+</script></body></html>

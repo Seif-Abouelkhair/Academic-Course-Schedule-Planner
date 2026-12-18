@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Administrative Reports | Academic Planner</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/academic_records.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/course_catalog.css') }}">
+</head>
+<body>
+<header><h1>Academic Course & Schedule Planner</h1></header>
+<main class="academic-page">
+<div class="academic-page-heading">
+<h2>Administrative Reports</h2>
+<a class="academic-button secondary" href="{{ url_for('home.admin_dashboard') }}">Dashboard</a>
+</div>
+<section class="academic-panel">
+<form class="catalog-filters" method="GET" action="{{ url_for('admin.reports') }}">
+<label for="report">Report type</label>
+<select id="report" name="report">
+{% for key, label in report_types.items() %}
+<option value="{{ key }}" {% if selected_report == key %}selected{% endif %}>{{ label }}</option>
+{% endfor %}
+</select>
+<label for="term_id">Academic term</label>
+<select id="term_id" name="term_id">
+<option value="">All terms</option>
+{% for term in terms %}
+<option value="{{ term.term_id }}" {% if selected_term|string == term.term_id|string %}selected{% endif %}>{{ term.term_name }}</option>
+{% endfor %}
+</select>
+<button class="academic-button primary" type="submit">Generate Report</button>
+<a class="academic-button secondary" href="{{ url_for('admin.reports') }}">Clear Filters</a>
+</form>
+</section>
+
+{% if error %}
+<p class="academic-alert error" role="alert">{{ error }}</p>
+{% elif selected_report == 'offerings' %}
+<section class="academic-panel">
+<h3>Course Offering Summary</h3>
+<p>Totals include active and inactive sections; active sections must also belong to an active course. Unknown availability is not estimated from capacity.</p>
+{% if course_rows %}
+<div class="academic-table-wrapper">
+<table class="academic-table">
+<thead><tr><th>Term</th><th>Course</th><th>Course status</th><th>Sections</th><th>Active sections</th><th>Total capacity</th><th>Known available seats</th><th>Sections with unknown seats</th></tr></thead>
+<tbody>
+{% for row in course_rows %}
+<tr><td>{{ row.term_name }}</td><td>{{ row.course_code }} — {{ row.course_title }}</td>
+<td>{{ 'Active' if row.course_is_active else 'Inactive' }}</td>
+<td>{{ row.section_count }}</td><td>{{ row.active_section_count }}</td><td>{{ row.capacity }}</td>
+<td>{{ row.known_available_seats if row.known_available_seats is not none else 'Unknown' }}</td>
+<td>{{ row.unknown_seat_sections }}</td></tr>
+{% endfor %}
+</tbody></table></div>
+{% else %}<p>No course or section report data was found for the selected term.</p>{% endif %}
+</section>
+{% if section_rows %}
+<section class="academic-panel">
+<h3>Section Capacity and Availability</h3>
+<div class="academic-table-wrapper">
+<table class="academic-table">
+<thead><tr><th>Term</th><th>Course</th><th>Section</th><th>Capacity</th><th>Available seats</th><th>Course status</th><th>Section status</th></tr></thead>
+<tbody>
+{% for row in section_rows %}
+<tr><td>{{ row.term_name }}</td><td>{{ row.course_code }} — {{ row.course_title }}</td>
+<td>{{ row.section_number }}</td><td>{{ row.capacity }}</td>
+<td>{{ row.available_seats if row.available_seats is not none else 'Unknown' }}</td>
+<td>{{ 'Active' if row.course_is_active else 'Inactive' }}</td>
+<td>{{ 'Active' if row.is_active else 'Inactive' }}</td></tr>
+{% endfor %}
+</tbody></table></div>
+</section>
+{% endif %}
+
+{% elif selected_report == 'demand' %}
+<section class="academic-panel">
+<h3>Student Planning Demand</h3>
+<p>Each saved plan is counted once per course or section for its term. A student can save multiple alternative plans; the student count counts each student once per row. Existing selections of inactive courses or sections are included. Planning demand does not represent reservations or actual enrollments.</p>
+{% if course_rows %}
+<h4>Demand by Course</h4>
+<div class="academic-table-wrapper">
+<table class="academic-table">
+<thead><tr><th>Term</th><th>Course</th><th>Course status</th><th>Plans</th><th>Distinct students</th></tr></thead>
+<tbody>
+{% for row in course_rows %}
+<tr><td>{{ row.term_name }}</td><td>{{ row.course_code }} — {{ row.course_title }}</td>
+<td>{{ 'Active' if row.course_is_active else 'Inactive' }}</td>
+<td>{{ row.plan_count }}</td><td>{{ row.student_count }}</td></tr>
+{% endfor %}
+</tbody></table></div>
+<h4>Demand by Section</h4>
+<div class="academic-table-wrapper">
+<table class="academic-table">
+<thead><tr><th>Term</th><th>Course</th><th>Section</th><th>Course status</th><th>Section status</th><th>Plans</th><th>Distinct students</th></tr></thead>
+<tbody>
+{% for row in section_rows %}
+<tr><td>{{ row.term_name }}</td><td>{{ row.course_code }} — {{ row.course_title }}</td>
+<td>{{ row.section_number }}</td><td>{{ 'Active' if row.course_is_active else 'Inactive' }}</td>
+<td>{{ 'Active' if row.is_active else 'Inactive' }}</td><td>{{ row.plan_count }}</td><td>{{ row.student_count }}</td></tr>
+{% endfor %}
+</tbody></table></div>
+{% else %}<p>No planning-demand data is available for the selected term.</p>{% endif %}
+</section>
+{% endif %}
+</main>
+</body>
+</html>

@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Manage Prerequisites | Academic Planner</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/academic_records.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/course_catalog.css') }}">
+</head><body>
+<header><h1>Academic Course & Schedule Planner</h1></header><main class="academic-page">
+<div class="academic-page-heading"><h2>Manage Prerequisites</h2>
+<a class="academic-button secondary" href="{{ url_for('home.admin_dashboard') }}">Dashboard</a></div>
+{% for category,message in get_flashed_messages(with_categories=true) %}<div class="academic-alert {{ category }}">{{ message }}</div>{% endfor %}
+<section class="academic-panel"><h3>Add prerequisite</h3>
+<form method="POST" class="catalog-filters" action="{{ url_for('admin.create_prerequisite') }}">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+<div class="catalog-field"><label for="course_id">Course</label><select id="course_id" name="course_id" required><option value="">Select</option>
+{% for c in courses %}<option value="{{ c.course_id }}">{{ c.course_code }} — {{ c.course_title }}</option>{% endfor %}</select></div>
+<div class="catalog-field"><label for="prerequisite_id">Requires</label><select id="prerequisite_id" name="prerequisite_id" required><option value="">Select</option>
+{% for c in courses %}<option value="{{ c.course_id }}">{{ c.course_code }} — {{ c.course_title }}</option>{% endfor %}</select></div>
+<div class="catalog-field"><label for="minimum_grade">Minimum grade</label><select id="minimum_grade" name="minimum_grade"><option value="">Passing grade</option>
+{% for grade in grades %}<option value="{{ grade.letter_grade }}">{{ grade.letter_grade }}</option>{% endfor %}</select></div>
+<button class="academic-button primary" type="submit">Add</button></form></section>
+<section class="academic-panel"><h3>Existing relationships</h3>
+{% for row in relationships %}
+<form method="POST" class="catalog-filters" action="{{ url_for('admin.update_prerequisite', course_id=row.course_id, prerequisite_id=row.prerequisite_course_id) }}">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+<div><strong>{{ row.course_code }}</strong> requires <strong>{{ row.prerequisite_code }}</strong></div>
+<div class="catalog-field"><label>Minimum grade</label><select name="minimum_grade"><option value="">Passing grade</option>
+{% if row.minimum_grade and row.minimum_grade not in (grades|map(attribute='letter_grade')|list) %}<option selected value="{{ row.minimum_grade }}">{{ row.minimum_grade }} (not configured)</option>{% endif %}
+{% for grade in grades %}<option value="{{ grade.letter_grade }}" {% if row.minimum_grade==grade.letter_grade %}selected{% endif %}>{{ grade.letter_grade }}</option>{% endfor %}</select></div>
+<div class="catalog-field"><label>Status</label><select name="is_active"><option value="1" {% if row.is_active %}selected{% endif %}>Active</option><option value="0" {% if not row.is_active %}selected{% endif %}>Inactive</option></select></div>
+<button class="academic-button primary">Save</button>
+</form><hr>
+{% else %}<p>No prerequisites recorded.</p>{% endfor %}
+</section></main></body></html>

@@ -44,7 +44,7 @@ class DashboardService:
 
             passed_courses.setdefault(term_id, 0)
 
-            if record["earned_credits"] > 0:
+            if record["earned_credits"] > 0 and record.get("configured_earns_credit", True):
                 passed_courses[term_id] += 1
 
         scale, error = self.record_service.gpa_service.get_grading_scale()
@@ -52,7 +52,8 @@ class DashboardService:
         if error:
             return {"error": error, "semesters": []}
 
-        maximum = max(scale["grade_points"].values())
+        maximum = max((points for grade, points in scale["grade_points"].items()
+                       if scale.get("include_in_gpa", {}).get(grade, True)), default=0)
 
         def percentage(gpa):
 

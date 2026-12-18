@@ -144,7 +144,7 @@ class CourseRepository(BaseRepository):
             FROM Prerequisites p
             JOIN Courses c
                 ON c.course_id = p.prerequisite_course_id
-            WHERE p.course_id = %s
+            WHERE p.course_id = %s AND p.is_active = TRUE
             ORDER BY c.course_code
         """, (course_id,))
 
