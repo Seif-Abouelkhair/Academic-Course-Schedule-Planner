@@ -158,6 +158,7 @@ class CourseRepository(BaseRepository):
                 s.course_id,
                 s.term_id,
                 s.instructor,
+                s.delivery_mode,
                 s.capacity,
                 s.available_seats,
                 s.is_active,
@@ -192,3 +193,68 @@ class CourseRepository(BaseRepository):
             WHERE section_id = %s
             ORDER BY day_of_week, start_time
         """, (section_id,))
+
+    def lock_course(self, course_id):
+        return self.fetch_one(
+            "SELECT * FROM Courses WHERE course_id = %s FOR UPDATE",
+            (course_id,),
+        )
+
+    def course_references(self, course_id):
+        """Check all references using current (locking) reads."""
+        checks = {
+            "completed academic records": (
+                "SELECT 1 FROM CompletedCourses WHERE course_id = %s LIMIT 1 FOR UPDATE",
+                (course_id,),
+            ),
+            "prerequisite relationships": (
+                "SELECT 1 FROM Prerequisites WHERE course_id = %s OR "
+                "prerequisite_course_id = %s LIMIT 1 FOR UPDATE",
+                (course_id, course_id),
+            ),
+            "section offerings": (
+                "SELECT 1 FROM Sections WHERE course_id = %s LIMIT 1 FOR UPDATE",
+                (course_id,),
+            ),
+            "degree requirements": (
+                "SELECT 1 FROM RequirementCourses WHERE course_id = %s LIMIT 1 FOR UPDATE",
+                (course_id,),
+            ),
+        }
+        return [name for name, (query, params) in checks.items()
+                if self.fetch_one(query, params) is not None]
+
+    def _write_course(self, query, params):
+        cursor = self.db.cursor()
+        try:
+            cursor.execute(query, params)
+            return cursor.lastrowid
+        finally:
+            cursor.close()
+
+    def create_course(self, course):
+        return self._write_course(
+            """INSERT INTO Courses
+               (course_code, course_title, department, credit_hours, description)
+               VALUES (%s, %s, %s, %s, %s)""",
+            (course.course_code, course.course_title, course.department,
+             course.credit_hours, course.description),
+        )
+
+    def update_course(self, course_id, course):
+        self._write_course(
+            """UPDATE Courses SET course_code = %s, course_title = %s,
+               department = %s, credit_hours = %s, description = %s
+               WHERE course_id = %s""",
+            (course.course_code, course.course_title, course.department,
+             course.credit_hours, course.description, course_id),
+        )
+
+    def set_course_active(self, course_id, active):
+        self._write_course(
+            "UPDATE Courses SET is_active = %s WHERE course_id = %s",
+            (active, course_id),
+        )
+
+    def delete_course(self, course_id):
+        self._write_course("DELETE FROM Courses WHERE course_id = %s", (course_id,))

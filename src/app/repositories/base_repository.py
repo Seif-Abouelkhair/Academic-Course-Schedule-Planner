@@ -1,3 +1,5 @@
+from contextlib import contextmanager
+
 from ..database import get_db
 
 
@@ -24,3 +26,13 @@ class BaseRepository:
             return cursor.fetchall()
         finally:
             cursor.close()
+
+    @contextmanager
+    def transaction(self):
+        """Keep validation reads and writes in the same transaction."""
+        try:
+            yield
+            self.db.commit()
+        except Exception:
+            self.db.rollback()
+            raise

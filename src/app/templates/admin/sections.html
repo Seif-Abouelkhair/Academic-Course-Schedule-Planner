@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Manage Sections | Academic Planner</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/academic_records.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/course_catalog.css') }}">
+</head>
+<body>
+<header><h1>Academic Course & Schedule Planner</h1></header>
+<main class="academic-page">
+<div class="academic-page-heading">
+<h2>Manage Sections</h2>
+<a class="academic-button secondary" href="{{ url_for('home.admin_dashboard') }}">Dashboard</a>
+<a class="academic-button primary" href="{{ url_for('admin.new_section') }}">Create Section</a>
+</div>
+{% for category, message in get_flashed_messages(with_categories=true) %}
+<div class="academic-alert {{ category }}">{{ message }}</div>
+{% endfor %}
+{% if error %}<p class="academic-alert error">{{ error }}</p>{% endif %}
+<section class="academic-panel">
+<form class="catalog-filters" method="GET">
+<label for="term_id">Academic term</label>
+<select id="term_id" name="term_id">
+<option value="">All terms</option>
+{% for term in terms %}<option value="{{ term.term_id }}" {% if selected_term|string == term.term_id|string %}selected{% endif %}>{{ term.term_name }}</option>{% endfor %}
+</select>
+<button class="academic-button primary">Filter</button>
+</form>
+<div class="academic-table-wrapper">
+<table class="academic-table">
+<thead><tr><th>Course</th><th>Term</th><th>Section</th><th>Capacity</th><th>Available seats</th><th>Status</th><th></th></tr></thead>
+<tbody>
+{% for section in sections %}
+<tr><td>{{ section.course_code }}</td><td>{{ section.term_name }}</td><td>{{ section.section_number }}</td>
+<td>{{ section.capacity }}</td><td>{{ section.available_seats if section.available_seats is not none else 'Unknown' }}</td>
+<td>{{ 'Active' if section.is_active else 'Inactive' }}</td><td><a href="{{ url_for('admin.edit_section', section_id=section.section_id) }}">Edit</a></td></tr>
+{% else %}<tr><td colspan="7">No sections found.</td></tr>{% endfor %}
+</tbody></table></div>
+</section>
+</main></body></html>

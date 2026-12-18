@@ -216,6 +216,10 @@
                         <strong>Term:</strong>
                         {{ section.term_name }}
                     </p>
+                    <p>
+                        <strong>Delivery mode:</strong>
+                        {{ section.delivery_mode | replace('_', ' ') | title if section.delivery_mode else 'Not specified' }}
+                    </p>
 
                     <p>
                         <strong>Instructor:</strong>
