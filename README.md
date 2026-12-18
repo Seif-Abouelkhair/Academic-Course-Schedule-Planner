@@ -17,7 +17,7 @@ The application helps students explore courses, check prerequisites, maintain ac
 
 The integrated implementation addresses FR-01 through FR-22. The merged baseline [f851bb1](https://github.com/Seif-Abouelkhair/Academic-Course-Schedule-Planner/commit/f851bb1beaf941649a5be5bbece94fa3224266c0) passed **644 automated tests (0 failures, 0 skips reported)** in **92.57 seconds** on the team integration machine on 18 December 2026. [Academic Planner CI run #12](https://github.com/Seif-Abouelkhair/Academic-Course-Schedule-Planner/actions/runs/50331307395) succeeded on that main commit. These are baseline results; check the newest CI run after subsequent changes.
 
-The final-delivery branch adds the student personal-profile route and a safe HTTP 503 response for known temporary database-availability failures, with nine acceptance cases. The delivery-branch baseline passed 644 tests in 47.39 seconds; the focused GPA, schedule, RBAC and academic-administration run passed 104 tests in 18.67 seconds. Consult the final regression log in `docs/evidence/pytest-results.txt` and the latest CI rather than treating these earlier runs as the final post-correction count.
+The final-delivery branch adds the student personal-profile route and a safe HTTP 503 response for known temporary database-availability failures, with nine acceptance cases. The delivery-branch baseline passed 644 tests in 47.39 seconds; the focused GPA, schedule, RBAC and academic-administration run passed 104 tests in 18.67 seconds. The final post-correction regression passed **653 tests in 47.88 seconds (0 failed, 0 skipped reported)**; see `docs/evidence/pytest-results.txt`. The delivery changes were merged into main at `2a41cf308d448566efc5a9a7402661f4c77dc2e3`. Verify CI for the latest main commit before archiving.
 
 The measured performance result was 200/200 authenticated local GET requests within 3 seconds (aggregate p95 0.01954 seconds); the timetable and conflict analysis met the 5-second target. The existing Docker database was backed up, upgraded through migrations 002 and 003, and retained its volume. Docker built and restarted successfully; the project team confirmed retained plans and academic records and Chrome operation. See `docs/evidence/` for recorded measurements and acceptance evidence.
 
@@ -130,7 +130,7 @@ Configure the dedicated `academic_planner_test` database and restricted `planner
 python -m pytest -q
 ```
 
-Unit tests cover business logic, GPA, prerequisites, timetable conflicts, validation and policies. Integration tests cover Flask routes, authorization, MySQL transactions, plan persistence, administration and concurrency-related record integrity. The nine final acceptance tests cover student profile access and database-availability error handling. Read the latest complete regression output in `docs/evidence/pytest-results.txt`. The test count is not itself proof of all NFRs.
+Unit tests cover business logic, GPA, prerequisites, timetable conflicts, validation and policies. Integration tests cover Flask routes, authorization, MySQL transactions, plan persistence, administration and concurrency-related record integrity. The nine final acceptance tests cover student profile access and database-availability error handling. The final complete regression passed 653 tests in 47.88 seconds; see `docs/evidence/pytest-results.txt`. The test count is not itself proof of all NFRs.
 
 ## Docker deployment
 
