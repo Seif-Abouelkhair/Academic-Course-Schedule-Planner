@@ -1,6 +1,7 @@
 from decimal import Decimal, ROUND_HALF_UP
 
 from ..repositories.repository_factory import RepositoryFactory
+from ..patterns.gpa_strategy import strategy_for
 
 
 class GPAService:
@@ -49,12 +50,6 @@ class GPAService:
     def _grade(record):
         return str(record.get("grade") or "").strip().upper()
 
-    @staticmethod
-    def _chronology(record):
-        # Actual academic term dates, then stable identifiers for ties.
-        return (str(record.get("start_date") or ""), record.get("term_id", 0),
-                record.get("completed_course_id", 0))
-
     def calculate_gpa(self, records, grade_points, include_in_gpa=None, repeat_policy="all_attempts"):
         if repeat_policy not in self.REPEAT_POLICIES:
             raise ValueError("Invalid repeat-course policy.")
@@ -80,23 +75,12 @@ class GPAService:
             else:
                 eligible.append(record)
 
-        if repeat_policy != "all_attempts":
-            selected = {}
-            def rank(record):
-                chronology = self._chronology(record)
-                if repeat_policy == "best_attempt":
-                    return (Decimal(str(grade_points[self._grade(record)])), chronology)
-                return chronology
-            for record in eligible:
-                key = record["course_id"]
-                if key not in selected or rank(record) > rank(selected[key]):
-                    selected[key] = record
-            kept = list(selected.values())
-            selected_ids = {record["completed_course_id"] for record in kept}
-            for record in eligible:
-                if record["completed_course_id"] not in selected_ids:
-                    exclude(record, "Excluded by repeat policy: " + self.REPEAT_POLICIES[repeat_policy])
-            eligible = kept
+        kept = strategy_for(repeat_policy).select(eligible, grade_points)
+        selected_ids = {record["completed_course_id"] for record in kept}
+        for record in eligible:
+            if record["completed_course_id"] not in selected_ids:
+                exclude(record, "Excluded by repeat policy: " + self.REPEAT_POLICIES[repeat_policy])
+        eligible = kept
 
         total_credit_hours = sum(record["credit_hours"] for record in eligible)
         total_quality_points = sum(

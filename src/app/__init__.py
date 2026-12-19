@@ -1,13 +1,9 @@
-import os
-
 from flask import Flask, render_template, request
-from dotenv import load_dotenv
 from flask_wtf.csrf import CSRFProtect
 from mysql.connector import Error as MySQLError, errorcode
 
 from . import database
-
-load_dotenv()
+from .config import load_configuration
 
 csrf = CSRFProtect()
 
@@ -25,36 +21,10 @@ DATABASE_UNAVAILABLE_CODES = frozenset({
 })
 
 
-def create_app():
+def create_app(config_name=None, config_overrides=None):
 
     app = Flask(__name__)
-
-    # Authentication and session configuration
-    app.config["SECRET_KEY"] = os.getenv("SECRET_KEY")
-
-    if not app.config["SECRET_KEY"]:
-        raise RuntimeError(
-            "SECRET_KEY is missing from the .env file."
-        )
-
-    app.config["SESSION_COOKIE_HTTPONLY"] = True
-    app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
-
-    # Registration configuration
-    app.config["UNIVERSITY_EMAIL_DOMAIN"] = os.getenv(
-        "UNIVERSITY_EMAIL_DOMAIN",
-        "zewailcity.edu.eg"
-    )
-
-    app.config["PASSWORD_MIN_LENGTH"] = int(
-        os.getenv("PASSWORD_MIN_LENGTH", "8")
-    )
-
-    # FR-24: IANA time zone used for exported calendar events
-    app.config["CALENDAR_TIMEZONE"] = os.getenv(
-        "CALENDAR_TIMEZONE",
-        "Africa/Cairo"
-    )
+    app.config.update(load_configuration(config_name, config_overrides))
 
     # Initialize security protection
     csrf.init_app(app)

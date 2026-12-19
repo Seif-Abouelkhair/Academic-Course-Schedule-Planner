@@ -1,23 +1,25 @@
 import re
 
 from flask import current_app
-from werkzeug.security import (
-    generate_password_hash,
-    check_password_hash
-)
+from ..patterns.password_adapter import WerkzeugPasswordAdapter
 from mysql.connector.errors import IntegrityError
 
 from ..repositories.repository_factory import RepositoryFactory
 
 
-DUMMY_PASSWORD_HASH = generate_password_hash(
+DUMMY_PASSWORD_HASH = WerkzeugPasswordAdapter().hash_password(
     "dummy-password-for-invalid-login"
 )
 
 
 class AuthService:
 
-    def __init__(self):
+    def __init__(self, password_hasher=None):
+        self.password_hasher = (WerkzeugPasswordAdapter() if password_hasher is None
+                                else password_hasher)
+        self.dummy_password_hash = (DUMMY_PASSWORD_HASH if password_hasher is None
+                                    else self.password_hasher.hash_password(
+                                        "dummy-password-for-invalid-login"))
         self.user_repository = (
             RepositoryFactory.create_user_repository()
         )
@@ -149,7 +151,7 @@ class AuthService:
         if errors:
             return False, errors
 
-        password_hash = generate_password_hash(password)
+        password_hash = self.password_hasher.hash_password(password)
 
         try:
             self.user_repository.create_student(
@@ -188,10 +190,10 @@ class AuthService:
         password_hash = (
             user["password_hash"]
             if user is not None
-            else DUMMY_PASSWORD_HASH
+            else self.dummy_password_hash
         )
 
-        password_valid = check_password_hash(
+        password_valid = self.password_hasher.verify_password(
             password_hash,
             password
         )
