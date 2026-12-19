@@ -33,10 +33,26 @@
                 </p>
             </div>
 
-            <a class="academic-button secondary"
-               href="{{ url_for('home.student_dashboard') }}">
-                Back to Dashboard
-            </a>
+            <div class="academic-record-actions">
+
+                <!-- FR-23: Download own academic record -->
+                <a class="academic-button primary"
+                   href="{{ url_for('exports.academic_record_csv') }}">
+                    Download CSV
+                </a>
+
+                <!-- FR-26: Hypothetical GPA -->
+                <a class="academic-button secondary"
+                   href="{{ url_for('gpa_calculator.calculator') }}">
+                    What-if GPA
+                </a>
+
+                <a class="academic-button secondary"
+                   href="{{ url_for('home.student_dashboard') }}">
+                    Back to Dashboard
+                </a>
+
+            </div>
 
         </div>
 

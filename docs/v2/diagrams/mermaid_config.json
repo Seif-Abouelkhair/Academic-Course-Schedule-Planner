@@ -1,0 +1,23 @@
+{
+ "theme": "neutral",
+ "themeVariables": {
+  "fontFamily": "Liberation Sans, Arial, sans-serif",
+  "fontSize": "14px",
+  "noteBkgColor": "#fff8e1",
+  "noteTextColor": "#222222",
+  "noteBorderColor": "#c08a00",
+  "actorBkg": "#eef3fb",
+  "actorBorder": "#5b6b7f"
+ },
+ "class": {
+  "hideEmptyMembersBox": true
+ },
+ "sequence": {
+  "mirrorActors": false,
+  "showSequenceNumbers": true,
+  "wrap": true,
+  "messageFontSize": 13,
+  "noteFontSize": 12,
+  "actorFontSize": 13
+ }
+}

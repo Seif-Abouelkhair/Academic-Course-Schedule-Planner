@@ -621,6 +621,24 @@ class SemesterPlanService:
 
         return errors, warnings
 
+    # FR-27: Public entry point so other services (plan duplication)
+    # apply exactly the same rules as adding a section (FR-10/FR-12).
+    def validate_section_for_plan(
+        self,
+        student_id,
+        plan,
+        section_row,
+        current_sections
+    ):
+        """Returns (errors, warnings)."""
+
+        return self._validate_candidate(
+            student_id,
+            plan,
+            section_row,
+            current_sections
+        )
+
     # ------------------------------------------------------------------
     # FR-10: Add a section
     # ------------------------------------------------------------------

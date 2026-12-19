@@ -35,6 +35,22 @@ Participant-based usability trials, full browser/device compatibility and indepe
 | FR-16–FR-17 | Weighted semester and cumulative GPA, repeat policies, academic progress |
 | FR-18–FR-20 | Course/section/capacity administration, prerequisite and grading configuration, audit and reports |
 | FR-21–FR-22 | Student dashboard and graduation progress overview |
+| FR-23–FR-24 | Bonus Part 2: academic record CSV export and semester timetable calendar (.ics) export |
+| FR-25–FR-27 | Bonus Part 2: semester plan comparison, hypothetical GPA calculator and plan duplication |
+
+## Bonus Part 2 — Requirements evolution (FR-23 to FR-27)
+
+Branch `bonus/requirements-evolution` adds five functional requirements specified in SRS v2.0 (the 22 original requirements are preserved, giving 27 in total):
+
+| FR | Feature | Route |
+|---|---|---|
+| FR-23 | Download own academic record as CSV (ownership enforced, CSV formula injection neutralized) | `GET /student/exports/academic-record.csv` |
+| FR-24 | Export a plan's timetable as an iCalendar file using stored meeting times and term dates | `GET /student/exports/semester-plans/<plan_id>/calendar.ics` |
+| FR-25 | Compare two own plans: sections, credit hours, conflicts, availability, differences | `GET /student/semester-plans/compare?first=&second=` |
+| FR-26 | Hypothetical GPA using the existing GPAService and grading policies; nothing saved | `GET, POST /student/gpa-calculator` |
+| FR-27 | Duplicate an own plan into a new draft with full re-validation in one transaction | `GET, POST /student/semester-plans/<plan_id>/duplicate` |
+
+No database migration is needed. `tzdata` was added to `requirements.txt` so calendar time zones work on Windows. Documents: `docs/v2/CSAI203_SRS_v2_Team13_202401936.pdf` and `docs/v2/CSAI203_Design_v2_Team13_202401936.pdf`; diagrams and screenshots are in `docs/v2/`. The bonus regression run recorded **785 passed (653 existing + 132 new)**; see `docs/evidence/bonus-pytest-results.txt`.
 
 ## Technology and architecture
 

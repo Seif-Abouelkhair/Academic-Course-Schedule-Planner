@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Duplicate Plan | Academic Planner</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/academic_records.css') }}">
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/semester_planner.css') }}">
+</head>
+
+<body>
+
+    <header>
+        <h1>Academic Course & Schedule Planner</h1>
+    </header>
+
+    <main class="academic-page">
+
+        <div class="academic-page-heading">
+
+            <div>
+                <h2>Duplicate Semester Plan</h2>
+
+                <p>
+                    Copy "{{ plan.plan_name }}" ({{ plan.term_name }})
+                    into a new draft plan.
+                </p>
+            </div>
+
+            <a class="academic-button secondary"
+               href="{{ url_for('semester_plans.plan_details', plan_id=plan.plan_id) }}">
+                Back to Plan
+            </a>
+
+        </div>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% for category, message in messages %}
+                <div class="academic-alert {{ category }}">
+                    {{ message }}
+                </div>
+            {% endfor %}
+        {% endwith %}
+
+        <div class="academic-notice">
+            Every section is checked again for prerequisite eligibility,
+            seat availability and schedule conflicts. If any section can no
+            longer be planned, no copy is created. The original plan is
+            never changed.
+        </div>
+
+        <section class="academic-panel academic-form-panel">
+
+            <!-- FR-27: Duplicate the plan -->
+            <form method="POST"
+                  class="academic-record-form"
+                  novalidate>
+
+                <input type="hidden"
+                       name="csrf_token"
+                       value="{{ csrf_token() }}">
+
+                <div class="academic-form-group">
+
+                    <label for="plan_name">New Plan Name</label>
+
+                    <input id="plan_name"
+                           name="plan_name"
+                           type="text"
+                           class="planner-text-input"
+                           maxlength="100"
+                           value="{{ form_data.plan_name }}"
+                           required>
+
+                    <small>
+                        The new plan is created for {{ plan.term_name }} and
+                        must have a name you have not used for that term.
+                    </small>
+
+                </div>
+
+                <div class="academic-form-actions">
+
+                    <button type="submit"
+                            class="academic-button primary">
+                        Duplicate Plan
+                    </button>
+
+                    <a class="academic-button secondary"
+                       href="{{ url_for('semester_plans.plan_details', plan_id=plan.plan_id) }}">
+                        Cancel
+                    </a>
+
+                </div>
+
+            </form>
+
+        </section>
+
+    </main>
+
+</body>
+</html>

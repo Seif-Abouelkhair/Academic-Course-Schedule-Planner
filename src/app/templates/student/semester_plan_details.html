@@ -83,6 +83,24 @@
                     Weekly Timetable
                 </a>
 
+                <!-- FR-24: Export the timetable to a calendar -->
+                <a class="academic-button secondary"
+                   href="{{ url_for('exports.semester_plan_calendar', plan_id=plan.plan_id) }}">
+                    Export to Calendar (.ics)
+                </a>
+
+                <!-- FR-27: Duplicate into a new draft -->
+                <a class="academic-button secondary"
+                   href="{{ url_for('semester_plans.duplicate_plan', plan_id=plan.plan_id) }}">
+                    Duplicate Plan
+                </a>
+
+                <!-- FR-26: Hypothetical GPA for this plan -->
+                <a class="academic-button secondary"
+                   href="{{ url_for('gpa_calculator.calculator', plan_id=plan.plan_id) }}">
+                    What-if GPA
+                </a>
+
                 <a class="academic-button secondary"
                    href="{{ url_for('semester_plans.list_plans') }}">
                     Back to Plans
@@ -91,6 +109,14 @@
             </div>
 
         </div>
+
+        {% if analysis.unverified_sections %}
+            <div class="academic-notice">
+                Calendar export includes only verified meeting times. Not
+                exported:
+                {% for section in analysis.unverified_sections %}{{ section.label }}{% if not loop.last %}, {% endif %}{% endfor %}.
+            </div>
+        {% endif %}
 
         {% with messages = get_flashed_messages(with_categories=true) %}
             {% for category, message in messages %}

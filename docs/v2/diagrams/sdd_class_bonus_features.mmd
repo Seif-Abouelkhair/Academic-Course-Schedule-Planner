@@ -1,0 +1,139 @@
+classDiagram
+direction LR
+namespace Controllers {
+    class export_bp {
+        <<Blueprint /student/exports>>
+        +academic_record_csv() Response
+        +semester_plan_calendar(plan_id) Response
+    }
+    class semester_plan_bp {
+        <<Blueprint /student/semester-plans>>
+        +compare_plans() Response
+        +duplicate_plan(plan_id) Response
+    }
+    class gpa_calculator_bp {
+        <<Blueprint /student/gpa-calculator>>
+        +calculator() Response
+    }
+}
+namespace Services {
+    class AcademicRecordExportService {
+        -completed_course_repository
+        +get_rows(student_id) list
+        +build_csv(student_id) str
+        +build_filename(student_number)$ str
+    }
+    class CalendarExportService {
+        -plan_repository
+        -schedule_service
+        -timezone_name : str
+        -clock
+        +build_calendar(student_id, plan_id) CalendarExport
+        +build_filename(plan_name)$ str
+    }
+    class CalendarExport {
+        <<dataclass>>
+        +content : str
+        +filename : str
+        +event_count : int
+        +skipped_sections : list
+        +timezone_name : str
+    }
+    class PlanComparisonService {
+        -plan_repository
+        -schedule_service
+        +get_plans(student_id) list
+        +validate_selection(first, second)$ tuple
+        +compare_sections(first, second)$ dict
+        +compare(student_id, first_id, second_id) dict
+    }
+    class HypotheticalGPAService {
+        -gpa_service : GPAService
+        -plan_repository
+        +get_plan_options(student_id) list
+        +get_grade_options() tuple
+        +get_planned_courses(student_id, plan_id) tuple
+        +calculate(student_id, plan_id, form) dict
+    }
+    class PlanDuplicationService {
+        -plan_service : SemesterPlanService
+        +get_plan(student_id, plan_id) dict
+        +suggest_name(plan)$ str
+        +validate_name(name)$ tuple
+        +validate_sections(student_id, plan) tuple
+        +duplicate(student_id, plan_id, name) tuple
+    }
+    class GPAService {
+        +get_grading_scale(lock) tuple
+        +calculate_gpa(records, grade_points, include_in_gpa, repeat_policy) dict
+        +calculate_cumulative_gpa(student_id) dict
+    }
+    class SemesterPlanService {
+        +get_plan(student_id, plan_id) dict
+        +validate_section_for_plan(student_id, plan, section_row, current) tuple
+        -_validate_candidate(...) tuple
+    }
+    class ScheduleService {
+        +build_sections(rows) list~Section~
+        +analyze(sections) dict
+        +find_conflicts(sections) list
+    }
+}
+namespace Repositories {
+    class CompletedCourseRepository {
+        +find_by_student_id(student_id) list
+        +get_active_grade_scales(lock) list
+        +get_grade_entries(scale_id, lock) list
+    }
+    class SemesterPlanRepository {
+        +find_by_id(plan_id, student_id) dict
+        +find_by_student_id(student_id) list
+        +find_term_by_id(term_id) dict
+        +get_planned_sections(plan_id, student_id) list
+        +plan_name_exists(student_id, term_id, name) bool
+        +duplicate_plan(source_id, student_id, name, section_ids) int
+    }
+    class SectionRepository {
+        +find_by_id(section_id) dict
+        +get_meeting_times(section_ids) list
+    }
+}
+namespace Models {
+    class Section {
+        +section_id : int
+        +course_code : str
+        +credit_hours : int
+        +available_seats : int
+        +meetings : list~MeetingTime~
+        +has_verified_meetings : bool
+        +unavailable_reason : str
+    }
+    class MeetingTime {
+        +day_of_week : str
+        +start_minutes : int
+        +end_minutes : int
+        +location : str
+        +is_complete : bool
+    }
+}
+export_bp ..> AcademicRecordExportService : uses
+export_bp ..> CalendarExportService : uses
+semester_plan_bp ..> PlanComparisonService : uses
+semester_plan_bp ..> PlanDuplicationService : uses
+gpa_calculator_bp ..> HypotheticalGPAService : uses
+AcademicRecordExportService --> CompletedCourseRepository
+CalendarExportService --> SemesterPlanRepository
+CalendarExportService --> ScheduleService
+CalendarExportService ..> CalendarExport : creates
+PlanComparisonService --> SemesterPlanRepository
+PlanComparisonService --> ScheduleService
+HypotheticalGPAService --> GPAService : reuses
+HypotheticalGPAService --> SemesterPlanRepository
+GPAService --> CompletedCourseRepository
+PlanDuplicationService --> SemesterPlanService : reuses rules
+SemesterPlanService --> SemesterPlanRepository
+SemesterPlanService --> SectionRepository
+SemesterPlanService --> ScheduleService
+ScheduleService --> SectionRepository
+ScheduleService ..> Section : builds
+Section "1" *-- "0..*" MeetingTime : meetings

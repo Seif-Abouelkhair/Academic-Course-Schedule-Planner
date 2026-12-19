@@ -1,0 +1,38 @@
+sequenceDiagram
+    autonumber
+    actor S as Student
+    participant V as View (gpa_calculator.html)
+    participant C as gpa_calculator_bp<br/>calculator()
+    participant H as HypotheticalGPAService
+    participant G as GPAService (existing)
+    participant R as SemesterPlanRepository
+    participant CR as CompletedCourseRepository
+    participant DB as MySQL
+
+    S->>V: Choose plan, select grade per course, press Estimate GPA
+    V->>C: POST /student/gpa-calculator (plan_id, grade_{course_id}…, csrf_token)
+    Note over C,H: CSRF + role_required("student")
+    C->>H: get_planned_courses(student_id, plan_id)
+    H->>R: find_by_id(plan_id, student_id)
+    alt plan not owned
+        C-->>V: 404 Not Found
+    end
+    H->>R: get_planned_sections(), find_term_by_id()
+    C->>H: calculate(student_id, plan_id, form)
+    H->>G: get_grading_scale() — active scale, points, inclusion, repeat policy
+    G->>CR: get_active_grade_scales(), get_grade_entries()
+    CR->>DB: SELECT (read only)
+    H->>H: Read grade_{id} only for courses in the plan,<br/>reject grades not in the scale
+    alt invalid grade or no grade entered
+        H-->>C: errors
+        C-->>V: Form with error messages, no result
+    else valid
+        H->>CR: find_by_student_id(student_id) (via GPAService)
+        CR->>DB: SELECT recorded courses (read only)
+        H->>G: calculate_gpa(existing, …, repeat_policy) → current CGPA
+        H->>G: calculate_gpa(existing + hypothetical, …) → projected CGPA
+        H->>G: calculate_gpa(term records + hypothetical, all_attempts) → term GPA
+        Note over H,G: Hypothetical rows live only in memory<br/>(negative IDs), no INSERT/UPDATE is issued
+        H-->>C: current, projected, term, change, policy used
+        C-->>V: Render results and explanation
+    end

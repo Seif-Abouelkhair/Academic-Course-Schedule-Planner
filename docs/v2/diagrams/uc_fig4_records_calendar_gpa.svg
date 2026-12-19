@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="640" viewBox="0 0 1120 640" font-family="Liberation Sans, DejaVu Sans, Arial, sans-serif">
+<defs><marker id="open" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="12" markerHeight="12" orient="auto"><path d="M1,1 L11,6 L1,11" fill="none" stroke="#f2f2f2" stroke-width="1.4"/></marker></defs>
+<rect width="1120" height="640" fill="#111111"/>
+<rect x="220" y="20" width="880" height="600" fill="none" stroke="#f2f2f2" stroke-width="1.5"/>
+<text x="660.0" y="42" fill="#f2f2f2" font-size="15" font-weight="bold" text-anchor="middle">Academic Course &amp; Schedule Planner — Records, Calendar and GPA Estimation (v2.0)</text>
+<g stroke="#f2f2f2" stroke-width="2" fill="none"><circle cx="100" cy="292" r="11"/><line x1="100" y1="303" x2="100" y2="338"/><line x1="80" y1="316" x2="120" y2="316"/><line x1="100" y1="338" x2="84" y2="364"/><line x1="100" y1="338" x2="116" y2="364"/></g>
+<text x="100" y="384" fill="#f2f2f2" font-size="14" text-anchor="middle" font-weight="bold">Student</text>
+<line x1="122" y1="320" x2="375.7" y2="161.3" stroke="#f2f2f2" stroke-width="1.4"/>
+<line x1="122" y1="320" x2="292.3" y2="317.1" stroke="#f2f2f2" stroke-width="1.4"/>
+<line x1="122" y1="320" x2="371.9" y2="464.2" stroke="#f2f2f2" stroke-width="1.4"/>
+<line x1="565.6" y1="123.7" x2="741.6" y2="115.5" stroke="#f2f2f2" stroke-width="1.3" stroke-dasharray="7,5" marker-end="url(#open)"/>
+<rect x="619.5948396248647" y="108.60024001744816" width="68" height="16" fill="#111111"/>
+<text x="653.5948396248647" y="120.60024001744816" fill="#f2f2f2" font-size="12" text-anchor="middle">«include»</text>
+<line x1="493.4" y1="284.8" x2="798.7" y2="139.2" stroke="#f2f2f2" stroke-width="1.3" stroke-dasharray="7,5" marker-end="url(#open)"/>
+<rect x="596.757932239372" y="208.2898230021599" width="68" height="16" fill="#111111"/>
+<text x="630.757932239372" y="220.2898230021599" fill="#f2f2f2" font-size="12" text-anchor="middle">«include»</text>
+<line x1="557.0" y1="301.7" x2="747.4" y2="281.8" stroke="#f2f2f2" stroke-width="1.3" stroke-dasharray="7,5" marker-end="url(#open)"/>
+<rect x="589.6623615239753" y="283.7330086777235" width="68" height="16" fill="#111111"/>
+<text x="623.6623615239753" y="295.7330086777235" fill="#f2f2f2" font-size="12" text-anchor="middle">«include»</text>
+<line x1="537.6" y1="473.7" x2="761.6" y2="429.5" stroke="#f2f2f2" stroke-width="1.3" stroke-dasharray="7,5" marker-end="url(#open)"/>
+<rect x="615.6112228405407" y="440.5884792059396" width="68" height="16" fill="#111111"/>
+<text x="649.6112228405407" y="452.5884792059396" fill="#f2f2f2" font-size="12" text-anchor="middle">«include»</text>
+<line x1="561.0" y1="505.7" x2="744.7" y2="520.6" stroke="#f2f2f2" stroke-width="1.3" stroke-dasharray="7,5" marker-end="url(#open)"/>
+<rect x="618.8496104338062" y="502.13892177949583" width="68" height="16" fill="#111111"/>
+<text x="652.8496104338062" y="514.1389217794958" fill="#f2f2f2" font-size="12" text-anchor="middle">«include»</text>
+<line x1="466.6" y1="462.2" x2="823.8" y2="142.4" stroke="#f2f2f2" stroke-width="1.3" stroke-dasharray="7,5" marker-end="url(#open)"/>
+<rect x="711.2153809500012" y="201.7722751959291" width="68" height="16" fill="#111111"/>
+<text x="745.2153809500012" y="213.7722751959291" fill="#f2f2f2" font-size="12" text-anchor="middle">«include»</text>
+<ellipse cx="430" cy="130" rx="138" ry="34" fill="#111111" stroke="#f5b942" stroke-width="2.4"/>
+<text x="430" y="126" fill="#f5b942" font-size="13" font-weight="bold" text-anchor="middle">UC-39 Export Academic Record</text>
+<text x="430" y="142" fill="#f2f2f2" font-size="13" font-weight="normal" text-anchor="middle">(CSV, FR-23)</text>
+<ellipse cx="430" cy="315" rx="138" ry="34" fill="#111111" stroke="#f5b942" stroke-width="2.4"/>
+<text x="430" y="311" fill="#f5b942" font-size="13" font-weight="bold" text-anchor="middle">UC-40 Export Timetable</text>
+<text x="430" y="327" fill="#f2f2f2" font-size="13" font-weight="normal" text-anchor="middle">to Calendar (.ics, FR-24)</text>
+<ellipse cx="430" cy="495" rx="138" ry="34" fill="#111111" stroke="#f5b942" stroke-width="2.4"/>
+<text x="430" y="491" fill="#f5b942" font-size="13" font-weight="bold" text-anchor="middle">UC-42 Estimate</text>
+<text x="430" y="507" fill="#f2f2f2" font-size="13" font-weight="normal" text-anchor="middle">Hypothetical GPA (FR-26)</text>
+<ellipse cx="860" cy="110" rx="120" ry="34" fill="#111111" stroke="#f2f2f2" stroke-width="1.4"/>
+<text x="860" y="106" fill="#f2f2f2" font-size="13" font-weight="normal" text-anchor="middle">Verify Ownership</text>
+<text x="860" y="122" fill="#f2f2f2" font-size="13" font-weight="normal" text-anchor="middle">and Role (FR-03)</text>
+<ellipse cx="860" cy="270" rx="120" ry="34" fill="#111111" stroke="#f2f2f2" stroke-width="1.4"/>
+<text x="860" y="266" fill="#f2f2f2" font-size="13" font-weight="normal" text-anchor="middle">UC-14 Generate</text>
+<text x="860" y="282" fill="#f2f2f2" font-size="13" font-weight="normal" text-anchor="middle">Weekly Timetable</text>
+<ellipse cx="860" cy="410" rx="120" ry="34" fill="#111111" stroke="#f2f2f2" stroke-width="1.4"/>
+<text x="860" y="406" fill="#f2f2f2" font-size="13" font-weight="normal" text-anchor="middle">UC-18 Calculate</text>
+<text x="860" y="422" fill="#f2f2f2" font-size="13" font-weight="normal" text-anchor="middle">Cumulative GPA</text>
+<ellipse cx="860" cy="530" rx="120" ry="34" fill="#111111" stroke="#f2f2f2" stroke-width="1.4"/>
+<text x="860" y="526" fill="#f2f2f2" font-size="13" font-weight="normal" text-anchor="middle">UC-17 Calculate</text>
+<text x="860" y="542" fill="#f2f2f2" font-size="13" font-weight="normal" text-anchor="middle">Semester GPA</text>
+<ellipse cx="252" cy="600" rx="16" ry="8" fill="#111111" stroke="#f5b942" stroke-width="2.4"/>
+<text x="276" y="604" fill="#f5b942" font-size="12">New in SRS v2.0 (FR-23, FR-24, FR-26)</text>
+<ellipse cx="582" cy="600" rx="16" ry="8" fill="#111111" stroke="#f2f2f2" stroke-width="1.4"/>
+<text x="606" y="604" fill="#f2f2f2" font-size="12">Existing use case reused from SRS v1</text>
+</svg>

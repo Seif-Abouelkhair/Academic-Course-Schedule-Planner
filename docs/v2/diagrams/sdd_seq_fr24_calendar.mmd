@@ -1,0 +1,37 @@
+sequenceDiagram
+    autonumber
+    actor S as Student
+    participant C as export_bp<br/>semester_plan_calendar()
+    participant E as CalendarExportService
+    participant R as SemesterPlanRepository
+    participant SS as ScheduleService
+    participant SR as SectionRepository
+    participant Z as zoneinfo (IANA tz)
+
+    S->>C: GET /student/exports/semester-plans/{id}/calendar.ics
+    Note over C,E: role_required("student")
+    C->>E: build_calendar(student_id, plan_id)
+    E->>R: find_by_id(plan_id, student_id)
+    alt not owned
+        E-->>C: None
+        C-->>S: 404 Not Found
+    end
+    E->>R: find_term_by_id(term_id) — actual start/end dates
+    E->>R: get_planned_sections(plan_id, student_id)
+    E->>SS: build_sections(rows)
+    SS->>SR: get_meeting_times(section_ids)
+    E->>Z: ZoneInfo(CALENDAR_TIMEZONE)
+    E->>E: VTIMEZONE from real DST transitions in the term
+    loop each planned section
+        alt meetings missing or incomplete (FR-12 unverified)
+            E->>E: skip section, record its label
+        else verified
+            E->>E: VEVENT per meeting: first matching weekday on/after term start,<br/>RRULE WEEKLY UNTIL term end, SUMMARY, LOCATION
+        end
+    end
+    E-->>C: CalendarExport(content, filename, event_count, skipped)
+    alt event_count == 0
+        C-->>S: 302 to plan page + "no verified meeting times" message
+    else
+        C-->>S: 200 text/calendar, attachment, plan_name.ics
+    end
