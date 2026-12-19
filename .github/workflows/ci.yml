@@ -5,6 +5,7 @@ on:
     branches:
       - main
       - "feature/**"
+      - "bonus/**"
   pull_request:
     branches:
       - main
@@ -42,7 +43,7 @@ jobs:
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install -r requirements.txt
+          pip install -r requirements.txt -r requirements-coverage.txt
 
       - name: Initialize test database
         env:
@@ -72,8 +73,25 @@ jobs:
           PASSWORD_MIN_LENGTH=8
           EOF
 
-      - name: Run automated tests
-        run: python -m pytest -q
+      - name: Run automated tests and measure controller / repository coverage
+        run: >-
+          python -m pytest -q
+          --cov=src.app.controllers
+          --cov=src.app.repositories
+          --cov-report=term-missing
+          --cov-report=json:coverage.json
+
+      - name: Enforce 80% coverage in each MVC layer
+        if: ${{ !cancelled() }}
+        run: python tools/check_bonus_coverage.py coverage.json
+
+      - name: Upload coverage evidence
+        if: ${{ !cancelled() && hashFiles('coverage.json') != '' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: controller-repository-coverage
+          path: coverage.json
+          if-no-files-found: error
 
       - name: Build Docker image
         run: docker build -t academic-course-schedule-planner .
