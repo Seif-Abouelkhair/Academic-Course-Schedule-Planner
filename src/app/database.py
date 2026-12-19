@@ -1,19 +1,15 @@
-import os
 import mysql.connector
-from dotenv import load_dotenv
-from flask import g
-
-load_dotenv()
+from flask import current_app, g
 
 
 def get_db():
     if "db" not in g:
         g.db = mysql.connector.connect(
-            host=os.getenv("DB_HOST"),
-            port=int(os.getenv("DB_PORT", "3306")),
-            database=os.getenv("DB_NAME"),
-            user=os.getenv("DB_USER"),
-            password=os.getenv("DB_PASSWORD")
+            host=current_app.config.get("DB_HOST"),
+            port=current_app.config["DB_PORT"],
+            database=current_app.config.get("DB_NAME"),
+            user=current_app.config.get("DB_USER"),
+            password=current_app.config.get("DB_PASSWORD")
         )
 
     return g.db

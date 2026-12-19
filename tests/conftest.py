@@ -7,7 +7,7 @@ from src.app import create_app
 
 
 @pytest.fixture
-def app(monkeypatch):
+def app():
     project_root = Path(__file__).resolve().parents[1]
     test_env_path = project_root / ".env.test"
 
@@ -35,18 +35,7 @@ def app(monkeypatch):
         if not test_config.get(key):
             raise RuntimeError(f"Missing test configuration: {key}")
 
-    for key, value in test_config.items():
-        if value is not None:
-            monkeypatch.setenv(key, value)
-
-    monkeypatch.setenv("SECRET_KEY", "testing-secret-key")
-
-    app = create_app()
-
-    app.config.update(
-        TESTING=True,
-        SECRET_KEY="testing-secret-key"
-    )
+    app = create_app("testing", {"SECRET_KEY": "testing-secret-key"})
 
     return app
 
