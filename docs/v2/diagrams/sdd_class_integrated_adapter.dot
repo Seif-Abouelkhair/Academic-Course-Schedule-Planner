@@ -1,0 +1,12 @@
+digraph Adapter {
+  graph [rankdir=TB, bgcolor="white", pad="0.14", nodesep="0.28", ranksep="0.44"];
+  node [shape=record, style=filled, fillcolor="#F3F7FC", color="#31556C", fontname="Liberation Sans", fontsize=12, margin="0.12,0.08"];
+  edge [color="#536B7B", fontname="Liberation Sans", fontsize=10, arrowsize=0.75];
+  auth [label="{AuthService|- password_hasher: PasswordHasher\l+ authenticate_user(email, password)\l}"];
+  interface [label="{«abstract» PasswordHasher|+ hash_password(password)\l+ verify_password(encoded_hash, password)\l}", fillcolor="#DDECF4"];
+  adapter [label="{WerkzeugPasswordAdapter|+ hash_password(password)\l+ verify_password(encoded_hash, password)\l}"];
+  werk [label="{«external library» werkzeug.security|generate_password_hash()\lcheck_password_hash()\l}", fillcolor="#F9F2DF"];
+  auth -> interface [label=" delegates"];
+  interface -> adapter [dir=back, arrowtail=empty];
+  adapter -> werk [label=" adapts"];
+}

@@ -1,0 +1,37 @@
+sequenceDiagram
+    actor Student
+    participant BP as gpa_calculator Blueprint
+    participant H as HypotheticalGPAService
+    participant R as Plan/record repositories
+    participant G as GPAService
+    participant S as AttemptSelectionStrategy
+    Student->>BP: POST /student/gpa-calculator (plan_id, grades, CSRF)
+    BP->>H: get_planned_courses(student_id, plan_id)
+    H->>R: retrieve owned plan and records
+    R-->>H: selection or None
+    H-->>BP: selection
+    alt own plan
+        BP->>H: get_grade_options()
+        H->>G: get_grading_scale()
+        G->>R: read active scale and grade entries
+        R-->>G: grading rules
+        G-->>H: scale and policy
+        H-->>BP: grade options
+        BP->>H: calculate(student_id, plan_id, form)
+        H->>R: re-read plan and existing records
+        R-->>H: owned rows
+        H->>G: get_grading_scale()
+        G->>R: read active scale and entries
+        R-->>G: rules
+        G-->>H: scale
+        loop current, projected and term calculations
+            H->>G: calculate_gpa(records, grade_points, include, policy)
+            G->>S: strategy_for(policy).select(eligible, grade_points)
+            S-->>G: selected attempts
+            G-->>H: credit-weighted GPA
+        end
+        H-->>BP: computed projection (in memory)
+        BP-->>Student: rendered calculator
+    else non-owned plan
+        BP-->>Student: 404
+    end

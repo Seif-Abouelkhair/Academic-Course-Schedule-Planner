@@ -1,0 +1,18 @@
+digraph Strategy {
+  graph [rankdir=TB, bgcolor="white", pad="0.14", nodesep="0.25", ranksep="0.42"];
+  node [shape=record, style=filled, fillcolor="#F3F7FC", color="#31556C", fontname="Liberation Sans", fontsize=12, margin="0.12,0.08"];
+  edge [color="#536B7B", fontname="Liberation Sans", fontsize=10, arrowsize=0.75];
+  hypo [label="{HypotheticalGPAService|+ calculate(student_id, plan_id, form)}"];
+  gpa [label="{GPAService|+ calculate_gpa(records, grade_points, ...)\l+ get_grading_scale(lock=False)\l}"];
+  strategy [label="{«abstract» AttemptSelectionStrategy|+ select(records, grade_points)}", fillcolor="#DDECF4"];
+  single [label="{«abstract» SingleAttemptStrategy|+ select(records, grade_points)\l+ rank(record, grade_points)\l}"];
+  all [label="{AllAttemptsStrategy|+ select(records, grade_points)}"];
+  latest [label="{LatestAttemptStrategy|+ rank(record, grade_points)}"];
+  best [label="{BestAttemptStrategy|+ rank(record, grade_points)}"];
+  hypo -> gpa [label="reuses"];
+  gpa -> strategy [label="strategy_for(policy).select(...)"];
+  strategy -> single [dir=back, arrowtail=empty];
+  strategy -> all [dir=back, arrowtail=empty];
+  single -> latest [dir=back, arrowtail=empty];
+  single -> best [dir=back, arrowtail=empty];
+}
