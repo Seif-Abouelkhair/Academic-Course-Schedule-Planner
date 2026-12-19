@@ -1,0 +1,59 @@
+sequenceDiagram
+    autonumber
+    actor S as Student
+    participant V as View (duplicate form)
+    participant C as semester_plan_bp<br/>duplicate_plan()
+    participant D as PlanDuplicationService
+    participant P as SemesterPlanService
+    participant R as SemesterPlanRepository
+    participant SR as SectionRepository
+    participant DB as MySQL
+
+    S->>V: Enter new plan name, press Duplicate
+    V->>C: POST /student/semester-plans/{id}/duplicate (plan_name, csrf_token)
+    Note over C,D: CSRFProtect validates token (400 if missing)<br/>role_required("student") (302 login / 403 admin)
+    C->>D: get_plan(student_id, plan_id)
+    D->>R: find_by_id(plan_id, student_id)
+    alt plan not owned or missing
+        R-->>C: None
+        C-->>V: 404 Not Found
+    end
+    C->>D: duplicate(student_id, plan_id, plan_name)
+    D->>D: validate_name() — required, ≤ 100 characters
+    D->>R: find_term_by_id() — term still open for planning
+    D->>R: plan_name_exists(student, term, name)
+    loop every section of the source plan
+        D->>SR: find_by_id(section_id) — current seats and status
+        D->>P: validate_section_for_plan(student, plan, section, validated)
+        Note over P,R: Same rules as FR-10 add section:<br/>active, seats confirmed and > 0,<br/>PrerequisiteChecker (FR-07),<br/>ScheduleService conflicts (FR-12)
+        P-->>D: errors, warnings
+    end
+    alt any name or section error
+        D-->>C: (False, errors) — nothing written
+        C-->>V: Re-render form with errors, original plan unchanged
+    else all sections valid
+        D->>R: duplicate_plan(source_id, student_id, name, section_ids)
+        rect rgb(255, 244, 220)
+            Note over R,DB: One database transaction
+            R->>DB: SELECT plan … FOR UPDATE (owner check)
+            R->>DB: SELECT PlannedSections … FOR UPDATE
+            alt source sections differ from validated set
+                R->>DB: ROLLBACK
+                R-->>D: None → "plan changed, try again"
+            else unchanged
+                R->>DB: INSERT SemesterPlans (is_preferred = FALSE)
+                R->>DB: INSERT PlannedSections (copied section_ids)
+                R->>DB: UPDATE review baseline (FR-15)
+                alt any SQL error (e.g. duplicate name race)
+                    R->>DB: ROLLBACK
+                    R-->>D: raise IntegrityError / DatabaseError
+                    D-->>C: (False, safe message)
+                else success
+                    R->>DB: COMMIT
+                    R-->>D: new_plan_id
+                end
+            end
+        end
+        D-->>C: (True, message, warnings, new_plan_id)
+        C-->>V: 302 → /student/semester-plans/{new_plan_id} + success flash
+    end

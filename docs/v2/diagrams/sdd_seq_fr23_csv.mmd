@@ -1,0 +1,17 @@
+sequenceDiagram
+    autonumber
+    actor S as Student
+    participant C as export_bp<br/>academic_record_csv()
+    participant X as AcademicRecordExportService
+    participant CR as CompletedCourseRepository
+    participant DB as MySQL
+
+    S->>C: GET /student/exports/academic-record.csv
+    Note over C,X: role_required("student"),<br/>student_id taken from the session only
+    C->>X: build_csv(student_id)
+    X->>CR: find_by_student_id(student_id)
+    CR->>DB: SELECT … WHERE cc.student_id = %s
+    DB-->>CR: own records only
+    X->>X: sort by term start, neutralize_formula() on every text cell<br/>(prefix ' when a cell starts with = + - @ tab CR LF)
+    X-->>C: CSV text
+    C-->>S: 200 text/csv (UTF-8 BOM), attachment academic_record_{student_number}.csv

@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>GPA Calculator | Academic Planner</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/academic_records.css') }}">
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/semester_planner.css') }}">
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/planning_tools.css') }}">
+</head>
+
+<body>
+
+    <header>
+        <h1>Academic Course & Schedule Planner</h1>
+    </header>
+
+    <main class="academic-page">
+
+        <div class="academic-page-heading">
+
+            <div>
+                <h2>Hypothetical GPA Calculator</h2>
+
+                <p>
+                    Estimate your GPA by entering possible grades for the
+                    courses in one of your semester plans.
+                </p>
+            </div>
+
+            <div class="planner-heading-actions">
+                <a class="academic-button secondary"
+                   href="{{ url_for('academic_progress.completed_courses') }}">
+                    Completed Courses
+                </a>
+                <a class="academic-button secondary"
+                   href="{{ url_for('home.student_dashboard') }}">
+                    Back to Dashboard
+                </a>
+            </div>
+
+        </div>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% for category, message in messages %}
+                <div class="academic-alert {{ category }}">
+                    {{ message }}
+                </div>
+            {% endfor %}
+        {% endwith %}
+
+        {% for error in errors %}
+            <div class="academic-alert error">{{ error }}</div>
+        {% endfor %}
+
+        <div class="academic-notice">
+            This is an estimate only. Hypothetical grades are not saved to
+            your academic record. The calculation uses the active grading
+            scale and its repeat-course policy.
+        </div>
+
+        {% if scale_error %}
+            <div class="academic-alert error">{{ scale_error }}</div>
+        {% endif %}
+
+        <!-- FR-26: Select a plan -->
+        <section class="academic-panel">
+
+            {% if plans %}
+                <form method="GET"
+                      action="{{ url_for('gpa_calculator.calculator') }}"
+                      class="tools-compare-form">
+
+                    <div class="academic-form-group">
+                        <label for="plan_id">Semester plan</label>
+                        <select id="plan_id" name="plan_id" required>
+                            <option value="">Select a plan</option>
+                            {% for option in plans %}
+                                <option value="{{ option.plan_id }}"
+                                        {% if plan_id == option.plan_id|string %}selected{% endif %}>
+                                    {{ option.plan_name }} ({{ option.term_name }})
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <button type="submit" class="academic-button secondary">
+                        Load Courses
+                    </button>
+                </form>
+            {% else %}
+                <div class="academic-empty-state">
+                    <p>Create a semester plan first to estimate a future GPA.</p>
+                    <a class="academic-button primary"
+                       href="{{ url_for('semester_plans.create_plan') }}">
+                        Create a Plan
+                    </a>
+                </div>
+            {% endif %}
+
+        </section>
+
+        <!-- FR-26: Enter hypothetical grades -->
+        {% if selection %}
+            {% set plan, term, courses = selection %}
+
+            <section class="academic-panel">
+
+                <h3>{{ plan.plan_name }} &middot; {{ plan.term_name }}</h3>
+
+                {% if courses and grade_options %}
+                    <form method="POST"
+                          action="{{ url_for('gpa_calculator.calculator') }}">
+
+                        <input type="hidden"
+                               name="csrf_token"
+                               value="{{ csrf_token() }}">
+
+                        <input type="hidden"
+                               name="plan_id"
+                               value="{{ plan.plan_id }}">
+
+                        <div class="academic-table-wrapper">
+                            <table class="academic-table">
+                                <thead>
+                                    <tr>
+                                        <th>Course</th>
+                                        <th>Credit Hours</th>
+                                        <th>Hypothetical Grade</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for course in courses %}
+                                        {% set field = 'grade_' ~ course.course_id %}
+                                        <tr>
+                                            <td>
+                                                <strong>{{ course.course_code }}</strong>
+                                                {{ course.course_title }}
+                                            </td>
+                                            <td>{{ course.credit_hours }}</td>
+                                            <td>
+                                                <select name="{{ field }}"
+                                                        class="tools-grade-select"
+                                                        aria-label="Grade for {{ course.course_code }}">
+                                                    <option value="">Not counted</option>
+                                                    {% for rule in grade_options %}
+                                                        <option value="{{ rule.grade }}"
+                                                                {% if submitted.get(field, '')|upper == rule.grade %}selected{% endif %}>
+                                                            {{ rule.grade }} ({{ "%.2f"|format(rule.points) }})
+                                                        </option>
+                                                    {% endfor %}
+                                                </select>
+                                            </td>
+                                        </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <div class="academic-form-actions">
+                            <button type="submit" class="academic-button primary">
+                                Estimate GPA
+                            </button>
+                        </div>
+                    </form>
+                {% elif not courses %}
+                    <div class="academic-empty-state">
+                        <p>This plan has no courses that can be given a hypothetical grade.</p>
+                    </div>
+                {% endif %}
+
+            </section>
+        {% endif %}
+
+        <!-- FR-26: Results -->
+        {% if result %}
+            <section class="academic-stat-grid" id="gpa-results">
+
+                <div class="academic-stat-card">
+                    <span>Current CGPA</span>
+                    <strong id="current-cgpa">
+                        {% if result.current.gpa is not none %}{{ "%.2f"|format(result.current.gpa) }}{% else %}N/A{% endif %}
+                    </strong>
+                    <small>From your recorded courses</small>
+                </div>
+
+                <div class="academic-stat-card">
+                    <span>Projected CGPA</span>
+                    <strong id="projected-cgpa">
+                        {% if result.projected.gpa is not none %}{{ "%.2f"|format(result.projected.gpa) }}{% else %}N/A{% endif %}
+                    </strong>
+                    <small>
+                        {% if result.change is not none %}
+                            <span class="tools-gpa-change {% if result.change > 0 %}up{% elif result.change < 0 %}down{% endif %}">
+                                {{ "%+.2f"|format(result.change) }}
+                            </span>
+                            compared with now
+                        {% else %}
+                            Estimated
+                        {% endif %}
+                    </small>
+                </div>
+
+                <div class="academic-stat-card">
+                    <span>Projected Term GPA</span>
+                    <strong id="projected-term-gpa">
+                        {% if result.term.gpa is not none %}{{ "%.2f"|format(result.term.gpa) }}{% else %}N/A{% endif %}
+                    </strong>
+                    <small>{{ result.plan.term_name }}</small>
+                </div>
+
+            </section>
+
+            <section class="academic-panel">
+                <h3>How this was calculated</h3>
+                <p>
+                    Grading scale: <strong>{{ result.scale_name }}</strong>.
+                    Repeat-course policy: <strong>{{ result.repeat_course_policy }}</strong>.
+                    Credit hours included in the projected CGPA:
+                    <strong>{{ result.projected.total_credit_hours }}</strong>.
+                </p>
+
+                {% if result.projected.excluded_courses %}
+                    <p><strong>Attempts not counted in the projected CGPA:</strong></p>
+                    <ul>
+                        {% for item in result.projected.excluded_courses %}
+                            <li>
+                                {{ item.course_code }} ({{ item.grade }}{% if item.completed_course_id < 0 %}, hypothetical{% endif %}):
+                                {{ item.reason }}
+                            </li>
+                        {% endfor %}
+                    </ul>
+                {% endif %}
+            </section>
+        {% endif %}
+
+    </main>
+
+</body>
+</html>

@@ -1,0 +1,27 @@
+sequenceDiagram
+    autonumber
+    actor S as Student
+    participant C as semester_plan_bp<br/>compare_plans()
+    participant PC as PlanComparisonService
+    participant R as SemesterPlanRepository
+    participant SS as ScheduleService
+
+    S->>C: GET /student/semester-plans/compare?first=A&second=B
+    Note over C,PC: role_required("student")
+    C->>PC: validate_selection(first, second)
+    alt missing, non-numeric or same plan
+        C-->>S: 302 to plan list + error message
+    end
+    C->>PC: compare(student_id, A, B)
+    PC->>R: find_by_id(A, student_id), find_by_id(B, student_id)
+    alt either plan not owned
+        C-->>S: 404 Not Found
+    end
+    loop plan A, plan B
+        PC->>R: get_planned_sections(plan_id, student_id)
+        PC->>SS: build_sections(), analyze() — conflicts, unverified
+        PC->>PC: availability per section, total credit hours
+    end
+    PC->>PC: compare_sections() — same / different section, only in A / only in B
+    PC-->>C: comparison
+    C-->>S: 200 side-by-side page (read only)

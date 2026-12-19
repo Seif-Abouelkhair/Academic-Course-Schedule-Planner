@@ -66,6 +66,45 @@
             to a plan is not official university registration.
         </div>
 
+        <!-- FR-25: Compare two plans -->
+        {% if plans|length >= 2 %}
+            <section class="academic-panel">
+
+                <h3>Compare Two Plans</h3>
+
+                <form method="GET"
+                      action="{{ url_for('semester_plans.compare_plans') }}"
+                      class="planner-inline-form">
+
+                    <label for="compare-first">First plan</label>
+                    <select id="compare-first" name="first" required>
+                        {% for plan in plans %}
+                            <option value="{{ plan.plan_id }}"
+                                    {% if loop.index == 1 %}selected{% endif %}>
+                                {{ plan.plan_name }} ({{ plan.term_name }})
+                            </option>
+                        {% endfor %}
+                    </select>
+
+                    <label for="compare-second">Second plan</label>
+                    <select id="compare-second" name="second" required>
+                        {% for plan in plans %}
+                            <option value="{{ plan.plan_id }}"
+                                    {% if loop.index == 2 %}selected{% endif %}>
+                                {{ plan.plan_name }} ({{ plan.term_name }})
+                            </option>
+                        {% endfor %}
+                    </select>
+
+                    <button type="submit" class="academic-button primary">
+                        Compare Plans
+                    </button>
+
+                </form>
+
+            </section>
+        {% endif %}
+
         <section class="academic-panel">
 
             <h3>Your Plans</h3>
@@ -124,6 +163,12 @@
                                             <a class="academic-button primary"
                                                href="{{ url_for('semester_plans.plan_details', plan_id=plan.plan_id) }}">
                                                 Open
+                                            </a>
+
+                                            <!-- FR-27 -->
+                                            <a class="academic-button secondary"
+                                               href="{{ url_for('semester_plans.duplicate_plan', plan_id=plan.plan_id) }}">
+                                                Duplicate
                                             </a>
 
                                             {% if not plan.is_preferred %}

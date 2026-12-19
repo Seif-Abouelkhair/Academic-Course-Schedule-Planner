@@ -1,0 +1,56 @@
+/* FR-23 to FR-27: comparison, duplication and GPA calculator pages */
+
+.tools-compare-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+}
+
+@media (max-width: 860px) {
+    .tools-compare-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+.tools-compare-form {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 12px;
+}
+
+.tools-compare-form .academic-form-group {
+    margin: 0;
+    min-width: 220px;
+}
+
+.tools-diff {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 10px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.tools-diff.same_section { background: #e7f5ec; color: #1d6b3a; }
+.tools-diff.different_section { background: #fff4dc; color: #8a5a00; }
+.tools-diff.only_first,
+.tools-diff.only_second { background: #e8eefc; color: #1f4aa8; }
+
+.tools-availability {
+    font-size: 0.85rem;
+    font-weight: 600;
+}
+
+.tools-availability.available { color: #1d6b3a; }
+.tools-availability.full,
+.tools-availability.inactive { color: #a12a2a; }
+.tools-availability.unconfirmed { color: #8a5a00; }
+
+.tools-gpa-change.up { color: #1d6b3a; }
+.tools-gpa-change.down { color: #a12a2a; }
+
+.tools-grade-select {
+    min-width: 120px;
+}

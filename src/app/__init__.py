@@ -50,6 +50,12 @@ def create_app():
         os.getenv("PASSWORD_MIN_LENGTH", "8")
     )
 
+    # FR-24: IANA time zone used for exported calendar events
+    app.config["CALENDAR_TIMEZONE"] = os.getenv(
+        "CALENDAR_TIMEZONE",
+        "Africa/Cairo"
+    )
+
     # Initialize security protection
     csrf.init_app(app)
 
@@ -76,6 +82,13 @@ def create_app():
 
     from .controllers.admin_controller import admin_bp
     app.register_blueprint(admin_bp)
+
+    # Bonus Part 2 (FR-23 to FR-27): requirements evolution
+    from .controllers.export_controller import export_bp
+    from .controllers.gpa_calculator_controller import gpa_calculator_bp
+
+    app.register_blueprint(export_bp)
+    app.register_blueprint(gpa_calculator_bp)
 
     # FR-03: Access Denied error handler
     @app.errorhandler(403)

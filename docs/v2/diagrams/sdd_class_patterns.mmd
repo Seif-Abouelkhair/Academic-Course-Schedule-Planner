@@ -1,0 +1,92 @@
+classDiagram
+direction TB
+class create_app {
+    <<Application Factory>>
+    +create_app() Flask
+    -csrf.init_app(app)
+    -database.init_app(app)
+    -register_blueprint(...)
+    -errorhandler(403, MySQLError)
+}
+class Blueprint {
+    <<Flask Blueprint instances>>
+    home_bp
+    auth_bp
+    course_bp
+    academic_progress_bp
+    semester_plan_bp — v2.0 adds compare, duplicate
+    admin_bp
+    export_bp — new in v2.0
+    gpa_calculator_bp — new in v2.0
+}
+create_app "1" --> "8" Blueprint : registers
+
+class RepositoryFactory {
+    <<Factory>>
+    +create_user_repository()$
+    +create_completed_course_repository()$
+    +create_course_repository()$
+    +create_semester_plan_repository()$
+    +create_section_repository()$
+    +create_degree_requirement_repository()$
+}
+class BaseRepository {
+    <<Repository>>
+    +db : MySQLConnection
+    +fetch_one(query, params) dict
+    +fetch_all(query, params) list
+    +transaction() contextmanager
+}
+class SemesterPlanRepository {
+    +duplicate_plan(...) int
+}
+class CompletedCourseRepository
+class SectionRepository
+class UserRepository
+class CourseRepository
+BaseRepository <|-- SemesterPlanRepository
+BaseRepository <|-- CompletedCourseRepository
+BaseRepository <|-- SectionRepository
+BaseRepository <|-- UserRepository
+BaseRepository <|-- CourseRepository
+RepositoryFactory ..> SemesterPlanRepository : creates
+RepositoryFactory ..> CompletedCourseRepository : creates
+RepositoryFactory ..> SectionRepository : creates
+
+class PrerequisiteChecker {
+    <<Adapter>>
+    +check(student_id, course_id) dict
+}
+class PrerequisiteService {
+    <<Adaptee>>
+    +check_eligibility(student_id, course_id) dict
+}
+class normalize_eligibility {
+    <<function>>
+    status : eligible | ineligible | requires_confirmation
+}
+PrerequisiteChecker --> PrerequisiteService : adapts
+PrerequisiteChecker ..> normalize_eligibility : converts result
+
+class GPAService {
+    <<Context>>
+    +REPEAT_POLICIES : dict
+    +calculate_gpa(records, points, include, repeat_policy) dict
+}
+class RepeatPolicy {
+    <<Strategy (configured per GradeScale)>>
+    all_attempts
+    latest_attempt
+    best_attempt
+}
+GPAService ..> RepeatPolicy : selects at run time
+class HypotheticalGPAService {
+    <<new v2.0>>
+}
+HypotheticalGPAService --> GPAService : same policy and scale
+class PlanDuplicationService {
+    <<new v2.0>>
+}
+class SemesterPlanService
+PlanDuplicationService --> SemesterPlanService : reuses validation
+SemesterPlanService --> PrerequisiteChecker

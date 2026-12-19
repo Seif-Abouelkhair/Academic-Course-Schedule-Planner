@@ -436,6 +436,103 @@ class SemesterPlanRepository(BaseRepository):
 
             cursor.close()
 
+    # FR-27: Copy a validated plan into a new draft in one transaction.
+    # The source plan is locked and re-read so that the sections copied
+    # are exactly the sections the service validated. The source plan
+    # itself is never modified. Returns the new plan_id, or None when the
+    # source plan no longer exists for this student or has changed.
+    def duplicate_plan(
+        self,
+        source_plan_id,
+        student_id,
+        new_plan_name,
+        expected_section_ids
+    ):
+
+        db = self.db
+        cursor = db.cursor()
+
+        expected = sorted({int(section_id) for section_id in expected_section_ids})
+
+        try:
+
+            # Lock the owned source plan for the duration of the copy.
+            cursor.execute(
+                """
+                SELECT plan_id, term_id
+                FROM SemesterPlans
+                WHERE plan_id = %s
+                    AND student_id = %s
+                FOR UPDATE
+                """,
+                (source_plan_id, student_id)
+            )
+
+            source = cursor.fetchone()
+
+            if source is None:
+                db.rollback()
+                return None
+
+            term_id = source[1]
+
+            cursor.execute(
+                """
+                SELECT ps.section_id
+                FROM PlannedSections AS ps
+                WHERE ps.plan_id = %s
+                ORDER BY ps.section_id
+                FOR UPDATE
+                """,
+                (source_plan_id,)
+            )
+
+            current = sorted(row[0] for row in cursor.fetchall())
+
+            if current != expected:
+                db.rollback()
+                return None
+
+            cursor.execute(
+                """
+                INSERT INTO SemesterPlans (
+                    student_id,
+                    term_id,
+                    plan_name,
+                    is_preferred
+                )
+                VALUES (%s, %s, %s, FALSE)
+                """,
+                (student_id, term_id, new_plan_name)
+            )
+
+            new_plan_id = cursor.lastrowid
+
+            if expected:
+                cursor.executemany(
+                    """
+                    INSERT INTO PlannedSections (plan_id, section_id)
+                    VALUES (%s, %s)
+                    """,
+                    [(new_plan_id, section_id) for section_id in expected]
+                )
+
+                # FR-15: The new draft starts from the current section details.
+                self._record_review_baseline(cursor, new_plan_id, student_id)
+
+            db.commit()
+
+            return new_plan_id
+
+        except Exception:
+
+            db.rollback()
+            raise
+
+        finally:
+
+            cursor.close()
+
     # FR-11: Atomic replacement; the original section is kept on failure
     def replace_section(
         self,

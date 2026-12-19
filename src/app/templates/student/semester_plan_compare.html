@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Compare Plans | Academic Planner</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/academic_records.css') }}">
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/semester_planner.css') }}">
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/planning_tools.css') }}">
+</head>
+
+<body>
+
+    <header>
+        <h1>Academic Course & Schedule Planner</h1>
+    </header>
+
+    {% set first = comparison.first %}
+    {% set second = comparison.second %}
+    {% set differences = comparison.differences %}
+
+    <main class="academic-page">
+
+        <div class="academic-page-heading">
+
+            <div>
+                <h2>Compare Semester Plans</h2>
+
+                <p>
+                    {{ first.plan.plan_name }} ({{ first.plan.term_name }})
+                    &middot;
+                    {{ second.plan.plan_name }} ({{ second.plan.term_name }})
+                </p>
+            </div>
+
+            <div class="planner-heading-actions">
+                <a class="academic-button secondary"
+                   href="{{ url_for('semester_plans.list_plans') }}">
+                    Back to Plans
+                </a>
+            </div>
+
+        </div>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% for category, message in messages %}
+                <div class="academic-alert {{ category }}">
+                    {{ message }}
+                </div>
+            {% endfor %}
+        {% endwith %}
+
+        <!-- FR-25: Choose another pair of plans -->
+        <section class="academic-panel">
+
+            <form method="GET"
+                  action="{{ url_for('semester_plans.compare_plans') }}"
+                  class="tools-compare-form">
+
+                <div class="academic-form-group">
+                    <label for="first">First plan</label>
+                    <select id="first" name="first" required>
+                        {% for option in plans %}
+                            <option value="{{ option.plan_id }}"
+                                    {% if option.plan_id == first.plan.plan_id %}selected{% endif %}>
+                                {{ option.plan_name }} ({{ option.term_name }})
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="academic-form-group">
+                    <label for="second">Second plan</label>
+                    <select id="second" name="second" required>
+                        {% for option in plans %}
+                            <option value="{{ option.plan_id }}"
+                                    {% if option.plan_id == second.plan.plan_id %}selected{% endif %}>
+                                {{ option.plan_name }} ({{ option.term_name }})
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <button type="submit" class="academic-button primary">
+                    Compare
+                </button>
+
+            </form>
+
+        </section>
+
+        {% if not comparison.same_term %}
+            <div class="academic-notice">
+                These plans are for different academic terms.
+                Their schedules cannot conflict with each other.
+            </div>
+        {% endif %}
+
+        <!-- FR-25: Summary -->
+        <section class="academic-stat-grid">
+
+            <div class="academic-stat-card">
+                <span>{{ first.plan.plan_name }}</span>
+                <strong id="first-credit-hours">{{ first.total_credit_hours }}</strong>
+                <small>Credit hours &middot; {{ first.sections|length }} section(s)</small>
+            </div>
+
+            <div class="academic-stat-card">
+                <span>{{ second.plan.plan_name }}</span>
+                <strong id="second-credit-hours">{{ second.total_credit_hours }}</strong>
+                <small>Credit hours &middot; {{ second.sections|length }} section(s)</small>
+            </div>
+
+            <div class="academic-stat-card">
+                <span>Credit Difference</span>
+                <strong id="credit-difference">
+                    {{ "%+d"|format(comparison.credit_difference) }}
+                </strong>
+                <small>Second plan minus first plan</small>
+            </div>
+
+        </section>
+
+        <!-- FR-25: Side-by-side courses and sections -->
+        <section class="academic-panel">
+
+            <h3>Courses and Sections</h3>
+
+            {% if differences.rows %}
+
+                <div class="academic-table-wrapper">
+                    <table class="academic-table" id="comparison-table">
+                        <thead>
+                            <tr>
+                                <th>Course</th>
+                                <th>Credits</th>
+                                <th>{{ first.plan.plan_name }}</th>
+                                <th>{{ second.plan.plan_name }}</th>
+                                <th>Difference</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for row in differences.rows %}
+                                <tr>
+                                    <td>
+                                        <strong>{{ row.course_code }}</strong><br>
+                                        <span class="academic-muted">{{ row.course_title }}</span>
+                                    </td>
+                                    <td>{{ row.credit_hours }}</td>
+
+                                    {% for side, summary in [(row.first, first), (row.second, second)] %}
+                                        <td>
+                                            {% if side %}
+                                                {% set availability = summary.availability[side.section_id] %}
+                                                Section {{ side.section_number }}
+                                                {% if side.instructor %}<br><small>{{ side.instructor }}</small>{% endif %}
+                                                <br>
+                                                {% for meeting in side.meetings %}
+                                                    <small>{{ meeting.day_of_week }} {{ meeting.start_label }}-{{ meeting.end_label }}</small><br>
+                                                {% else %}
+                                                    <small>Meeting times not available</small><br>
+                                                {% endfor %}
+                                                <span class="tools-availability {{ availability.status }}">
+                                                    {% if availability.status == 'available' %}
+                                                        {{ availability.available_seats }} of {{ availability.capacity }} seats available
+                                                    {% else %}
+                                                        {{ availability.reason }}
+                                                    {% endif %}
+                                                </span>
+                                                {% if side.section_id in summary.analysis.conflicting_section_ids %}
+                                                    <br><span class="planner-badge conflict">Conflict</span>
+                                                {% endif %}
+                                            {% else %}
+                                                <span class="academic-muted">Not in this plan</span>
+                                            {% endif %}
+                                        </td>
+                                    {% endfor %}
+
+                                    <td>
+                                        <span class="tools-diff {{ row.status }}">
+                                            {% if row.status == 'same_section' %}Same section
+                                            {% elif row.status == 'different_section' %}Different section
+                                            {% elif row.status == 'only_first' %}Only in first
+                                            {% else %}Only in second{% endif %}
+                                        </span>
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+
+            {% else %}
+                <div class="academic-empty-state">
+                    <p>Neither plan contains any sections yet.</p>
+                </div>
+            {% endif %}
+
+        </section>
+
+        <!-- FR-25: Differences, conflicts and availability for each plan -->
+        <section class="tools-compare-grid">
+
+            {% for label, summary, only in [('First plan', first, differences.only_first), ('Second plan', second, differences.only_second)] %}
+
+                <div class="academic-panel">
+
+                    <h3>{{ label }}: {{ summary.plan.plan_name }}</h3>
+
+                    <p>
+                        <strong>Schedule status:</strong>
+                        <span class="planner-status {{ summary.analysis.status }}">
+                            {% if summary.analysis.status == 'conflict_free' %}Conflict-free
+                            {% elif summary.analysis.status == 'conflicts' %}{{ summary.analysis.conflicts|length }} conflict(s)
+                            {% elif summary.analysis.status == 'unverified' %}Unverified meeting times
+                            {% else %}No sections{% endif %}
+                        </span>
+                    </p>
+
+                    {% if summary.analysis.conflicts %}
+                        <ul class="planner-conflict-list">
+                            {% for conflict in summary.analysis.conflicts %}
+                                <li>{{ conflict.message }}</li>
+                            {% endfor %}
+                        </ul>
+                    {% endif %}
+
+                    <p>
+                        <strong>Sections needing attention:</strong>
+                        {{ summary.unavailable_count }}
+                    </p>
+
+                    <p><strong>Courses only in this plan:</strong></p>
+                    {% if only %}
+                        <ul>
+                            {% for row in only %}
+                                <li>{{ row.course_code }} {{ row.course_title }} ({{ row.credit_hours }} credits)</li>
+                            {% endfor %}
+                        </ul>
+                    {% else %}
+                        <p class="academic-muted">None</p>
+                    {% endif %}
+
+                    <a class="academic-button secondary"
+                       href="{{ url_for('semester_plans.plan_details', plan_id=summary.plan.plan_id) }}">
+                        Open Plan
+                    </a>
+
+                </div>
+
+            {% endfor %}
+
+        </section>
+
+        {% if differences.different_section %}
+            <section class="academic-panel">
+                <h3>Same Course, Different Section</h3>
+                <ul>
+                    {% for row in differences.different_section %}
+                        <li>
+                            {{ row.course_code }}: Section {{ row.first.section_number }}
+                            in the first plan, Section {{ row.second.section_number }}
+                            in the second plan
+                        </li>
+                    {% endfor %}
+                </ul>
+            </section>
+        {% endif %}
+
+    </main>
+
+</body>
+</html>

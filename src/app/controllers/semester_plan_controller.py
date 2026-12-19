@@ -9,6 +9,8 @@ from flask import (
 )
 
 from ..services.semester_plan_service import SemesterPlanService
+from ..services.plan_comparison_service import PlanComparisonService
+from ..services.plan_duplication_service import PlanDuplicationService
 
 from ..utils.auth_decorators import (
     role_required,
@@ -109,6 +111,80 @@ def create_plan():
     return render_template(
         "student/semester_plan_form.html",
         terms=service.get_available_terms(),
+        form_data=form_data
+    )
+
+
+# FR-25: Compare two of the student's own plans side by side
+@semester_plan_bp.route("/compare", methods=["GET"])
+@role_required("student")
+def compare_plans():
+
+    student_id = get_current_student_id()
+
+    service = PlanComparisonService()
+
+    first_id, second_id, errors = service.validate_selection(
+        request.args.get("first"),
+        request.args.get("second")
+    )
+
+    if errors:
+        _flash_all(errors, "error")
+        return redirect(url_for("semester_plans.list_plans"))
+
+    comparison = service.compare(student_id, first_id, second_id)
+
+    if comparison is None:
+        abort(404)
+
+    return render_template(
+        "student/semester_plan_compare.html",
+        comparison=comparison,
+        plans=service.get_plans(student_id)
+    )
+
+
+# FR-27: Duplicate an owned plan into a new draft
+@semester_plan_bp.route(
+    "/<int:plan_id>/duplicate",
+    methods=["GET", "POST"]
+)
+@role_required("student")
+def duplicate_plan(plan_id):
+
+    student_id = get_current_student_id()
+
+    service = PlanDuplicationService()
+
+    plan = service.get_plan(student_id, plan_id)
+
+    if plan is None:
+        abort(404)
+
+    form_data = {"plan_name": service.suggest_name(plan)}
+
+    if request.method == "POST":
+
+        form_data["plan_name"] = request.form.get("plan_name", "")
+
+        success, messages, warnings, new_plan_id = service.duplicate(
+            student_id,
+            plan_id,
+            form_data["plan_name"]
+        )
+
+        if success:
+            _flash_all(messages, "success")
+            _flash_all(warnings, "warning")
+            return _redirect_to_plan(new_plan_id)
+
+        _flash_all(messages, "error")
+        _flash_all(warnings, "warning")
+
+    return render_template(
+        "student/semester_plan_duplicate.html",
+        plan=plan,
         form_data=form_data
     )
 
