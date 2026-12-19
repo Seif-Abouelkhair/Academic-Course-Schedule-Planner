@@ -1,0 +1,2 @@
+# Development and CI only; not required by the runtime Docker image.
+pytest-cov==7.0.0
