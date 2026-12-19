@@ -1,0 +1,32 @@
+digraph Architecture {
+  graph [rankdir=TB, bgcolor="white", pad="0.16", nodesep="0.28", ranksep="0.40", fontname="Liberation Sans"];
+  node [shape=record, style=filled, fillcolor="#F3F7FC", color="#31556C", fontname="Liberation Sans", fontsize=11, margin="0.10,0.07"];
+  edge [color="#536B7B", fontname="Liberation Sans", fontsize=9, arrowsize=0.66];
+  factory [label="{«module» src.app|create_app(config_name, config_overrides)}", fillcolor="#DDECF4"];
+  config [label="{«module» config|load_configuration(name, overrides)\lDevelopment / Testing / Production\l}"];
+  app [label="{Flask|config; register_blueprint()\lteardown_appcontext()\l}"];
+  csrf [label="{CSRFProtect|init_app(app)}"];
+  bp [label="{«Blueprint instances»|home, auth, course, admin\lsemester_plans, academic_progress\lexports, gpa_calculator\l}"];
+  services [label="{«service classes»|AuthService, GPAService\lSemesterPlanService\lAcademicRecordExportService\lHypotheticalGPAService and others\l}"];
+  rfactory [label="{RepositoryFactory|create_user_repository()\lcreate_semester_plan_repository()\lcreate_completed_course_repository()\l+ other factory methods\l}"];
+  repos [label="{«repository classes»|UserRepository, CourseRepository\lCompletedCourseRepository\lSemesterPlanRepository, SectionRepository\lDegreeRequirementRepository\l}"];
+  admin [label="{«admin repositories»|AdminReportRepository, AuditRepository\lPrerequisiteRepository, GradingRuleRepository\l}"];
+  base [label="{BaseRepository|db: connection\l+ fetch_one(query, params)\l+ fetch_all(query, params)\l+ transaction()\l}"];
+  database [label="{«module» database|init_app(app)\lget_db(): uses current_app.config and g\lclose_db(exception)\l}"];
+  mysql [label="{«storage» MySQL 8.4|parameterized SQL; transaction; row locks}", fillcolor="#F9F2DF"];
+  factory -> config [label="loads"];
+  factory -> app [label="creates"];
+  factory -> csrf [label="initializes"];
+  app -> bp [label=" registers 8"];
+  bp -> services [label=" invokes"];
+  services -> rfactory [label="requests"];
+  rfactory -> repos [label=" creates"];
+  services -> admin [label=" uses"];
+  repos -> base [arrowhead=empty];
+  admin -> base [arrowhead=empty];
+  base -> database [label=" get_db()"];
+  database -> mysql [label=" connects"];
+  factory -> database [style=dashed, label="init_app", constraint=false];
+  {rank=same; config; app; csrf}
+  {rank=same; repos; admin}
+}

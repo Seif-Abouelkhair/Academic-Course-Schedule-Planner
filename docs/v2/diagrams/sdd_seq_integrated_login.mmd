@@ -1,0 +1,27 @@
+sequenceDiagram
+    actor Browser
+    participant BP as auth Blueprint
+    participant Auth as AuthService
+    participant Repo as UserRepository
+    participant DB as MySQL
+    participant Adapter as WerkzeugPasswordAdapter
+    participant W as werkzeug.security
+    Note over BP,DB: create_app loads profile, initializes CSRF and db teardown, registers Blueprint
+    Browser->>BP: POST /auth/login + CSRF
+    BP->>Auth: authenticate_user(email, password)
+    Auth->>Repo: find_by_email(email)
+    Repo->>DB: parameterized SELECT
+    DB-->>Repo: account or no row
+    Repo-->>Auth: account or None
+    Auth->>Adapter: verify_password(stored or dummy hash, password)
+    Adapter->>W: check_password_hash(hash, password)
+    W-->>Adapter: valid or invalid
+    Adapter-->>Auth: verification result
+    alt valid account and supported role
+        Auth-->>BP: success and safe user fields
+        BP->>BP: clear session, renew CSRF, store identity
+        BP-->>Browser: 302 role dashboard
+    else invalid credentials
+        Auth-->>BP: generic feedback
+        BP-->>Browser: login form
+    end
